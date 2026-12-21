@@ -11,10 +11,10 @@ on:
         description: "APK build type"
         required: true
         type: choice
-        default: debug
+        default: release
         options:
-          - debug
           - release
+          - debug
 
 jobs:
   build-apk:
@@ -30,6 +30,16 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       - name: Install Flutter dependencies
         working-directory: apps/mobile
