@@ -1,0 +1,33 @@
+name: student_admin
+description: Local educational content administration application.
+publish_to: none
+version: 0.3.0+1
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+
+dependencies:
+  api_client:
+    path: ../../packages/api_client
+  study_design_system:
+    path: ../../packages/design_system
+  file_selector: ^1.1.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  http: ^1.2.2
+  intl: any
+  web: 1.1.1
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/branding/

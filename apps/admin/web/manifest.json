@@ -1,0 +1,9 @@
+{
+  "name": "Al Daheeh Admin",
+  "short_name": "Al Daheeh",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#EAF6FC",
+  "theme_color": "#0F4C81",
+  "description": "Al Daheeh educational content administration"
+}

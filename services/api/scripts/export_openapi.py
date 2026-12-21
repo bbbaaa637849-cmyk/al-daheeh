@@ -1,0 +1,23 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from app.main import create_app
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+OUTPUT_PATH = REPOSITORY_ROOT / "contracts/openapi.json"
+
+
+def main() -> None:
+    document = create_app().openapi()
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_text(
+        json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    print(f"Wrote {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

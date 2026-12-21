@@ -1,0 +1,24 @@
+name: study_design_system
+description: Shared local-first visual language for the student and admin Flutter apps.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/InterVariable.ttf

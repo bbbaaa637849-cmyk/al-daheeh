@@ -1,0 +1,18 @@
+# Example Caddyfile for automatic HTTPS on a Linux server.
+# Replace learn.example.com with your real domain pointing to this server.
+# Serving Admin Web and proxying /api/v1 on the SAME HTTPS origin keeps
+# the Admin Web HttpOnly refresh cookie first-party and secure.
+
+learn.example.com {
+    encode gzip zstd
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle {
+        root * /srv/al-daheeh-admin-web
+        try_files {path} /index.html
+        file_server
+    }
+}
