@@ -1,0 +1,65 @@
+name: Build Mobile APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Backend API v1 base URL"
+        required: true
+        default: "https://aldaheeh.zpact.live/api/v1"
+      build_type:
+        description: "APK build type"
+        required: true
+        type: choice
+        default: debug
+        options:
+          - debug
+          - release
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+
+      - name: Build Debug APK
+        if: ${{ inputs.build_type == 'debug' }}
+        working-directory: apps/mobile
+        run: flutter build apk --debug --dart-define="API_BASE_URL=${{ inputs.api_base_url }}"
+
+      - name: Decode release keystore and build Release APK
+        if: ${{ inputs.build_type == 'release' }}
+        working-directory: apps/mobile
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Missing ANDROID_KEYSTORE_BASE64 secret for release build." >&2
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release.jks
+          export ANDROID_KEYSTORE_PATH=/tmp/release.jks
+          flutter build apk --release --dart-define="API_BASE_URL=${{ inputs.api_base_url }}"
+          rm -f /tmp/release.jks
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-daheeh-${{ inputs.build_type }}-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/*.apk

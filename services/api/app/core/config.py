@@ -62,6 +62,7 @@ class Settings(BaseSettings):
         default="student_admin_refresh", min_length=1, max_length=100
     )
     admin_cookie_secure: bool = False
+    admin_web_dir: Path | None = None
 
     ai_provider: Literal["disabled", "ollama", "openrouter"] = "disabled"
     ollama_base_url: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:11434")

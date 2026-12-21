@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
-from app.core.errors import register_error_handlers
+from app.core.errors import NotFoundError, register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.rate_limit import AuthRateLimiter, DatabaseAuthRateLimiter
@@ -108,7 +110,37 @@ def create_app(
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(api_router, prefix=resolved_settings.api_v1_prefix)
+    _register_admin_web_routes(app, resolved_settings)
     return app
+
+
+def _register_admin_web_routes(app: FastAPI, settings: Settings) -> None:
+    if settings.admin_web_dir is None:
+        return
+    admin_dir = settings.resolve_repository_path(settings.admin_web_dir).resolve()
+    index_file = admin_dir / "index.html"
+    if not index_file.is_file():
+        return
+
+    api_prefix = settings.api_v1_prefix.lstrip("/")
+
+    @app.get("/", include_in_schema=False)
+    async def serve_admin_index() -> FileResponse:
+        return FileResponse(index_file)
+
+    @app.get("/{asset_path:path}", include_in_schema=False)
+    async def serve_admin_asset(asset_path: str) -> FileResponse:
+        normalized = asset_path.lstrip("/")
+        if normalized == api_prefix or normalized.startswith(f"{api_prefix}/"):
+            raise NotFoundError()
+        candidate = (admin_dir / normalized).resolve()
+        if not candidate.is_relative_to(admin_dir):
+            raise NotFoundError()
+        if candidate.is_file():
+            return FileResponse(candidate)
+        if Path(normalized).suffix == "":
+            return FileResponse(index_file)
+        raise NotFoundError()
 
 
 app = create_app()

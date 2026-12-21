@@ -1,3 +1,34 @@
+FROM debian:bookworm-slim AS admin-web-builder
+
+ARG ADMIN_API_BASE_URL=
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    unzip \
+    xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 --branch stable https://github.com/flutter/flutter.git /opt/flutter \
+    && git config --global --add safe.directory /opt/flutter
+ENV PATH="/opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:${PATH}" \
+    CI=true
+
+RUN flutter config --no-analytics && flutter precache --web
+
+WORKDIR /src
+COPY packages /src/packages
+COPY apps/admin /src/apps/admin
+
+WORKDIR /src/apps/admin
+RUN flutter pub get && \
+    if [ -n "$ADMIN_API_BASE_URL" ]; then \
+      flutter build web --release --dart-define="API_BASE_URL=$ADMIN_API_BASE_URL"; \
+    else \
+      flutter build web --release; \
+    fi
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -22,6 +53,7 @@ RUN uv sync --project /app/services/api --frozen --no-dev
 COPY services/api /app/services/api
 COPY contracts /app/contracts
 COPY infra/start-api.sh /app/infra/start-api.sh
+COPY --from=admin-web-builder /src/apps/admin/build/web /app/admin_web
 
 RUN sed -i 's/\r$//' /app/infra/start-api.sh && chmod +x /app/infra/start-api.sh \
     && mkdir -p /app/var/storage /app/var/keys /app/keys

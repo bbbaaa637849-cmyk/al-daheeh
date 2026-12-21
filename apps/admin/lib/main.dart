@@ -1,4 +1,5 @@
 import 'package:api_client/api_client.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/browser_client.dart';
@@ -9,12 +10,17 @@ import 'package:student_admin/core/preferences/admin_locale_storage.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final browserClient = BrowserClient()..withCredentials = true;
-  final baseUrl = const String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000/api/v1',
-  );
+  const configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+  final baseUri = configuredBaseUrl.isNotEmpty
+      ? Uri.parse(configuredBaseUrl)
+      : (kIsWeb &&
+              Uri.base.host.isNotEmpty &&
+              Uri.base.host != 'localhost' &&
+              Uri.base.host != '127.0.0.1'
+          ? Uri.base.resolve('/api/v1')
+          : Uri.parse('http://127.0.0.1:8000/api/v1'));
   final apiClient = ApiClient(
-    baseUri: Uri.parse(baseUrl),
+    baseUri: baseUri,
     httpClient: browserClient,
   );
   String? savedLocale;
