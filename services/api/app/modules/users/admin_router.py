@@ -5,7 +5,13 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies import get_user_service, require_admin
 from app.modules.auth.entities import Principal
-from app.modules.users.entities import RoleName, UserStatus
+from app.modules.users.entities import (
+    AcademicStream,
+    EducationStage,
+    EducationTrack,
+    RoleName,
+    UserStatus,
+)
 from app.modules.users.schemas import AdminUserCreate, AdminUserUpdate, UserPage, UserProfile
 from app.modules.users.service import UserService
 
@@ -20,12 +26,26 @@ async def list_accounts(
     service: UserServiceDependency,
     role: RoleName | None = None,
     account_status: UserStatus | None = None,
+    stage: EducationStage | None = None,
+    grade_level_id: UUID | None = None,
+    education_track: EducationTrack | None = None,
+    stream: AcademicStream | None = None,
+    academic_year: Annotated[str | None, Query(max_length=16)] = None,
     q: Annotated[str | None, Query(min_length=1, max_length=160)] = None,
     cursor: Annotated[str | None, Query(max_length=100)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> UserPage:
     return await service.admin_list_users(
-        cursor=cursor, limit=limit, query=q, role=role, status=account_status
+        cursor=cursor,
+        limit=limit,
+        query=q,
+        role=role,
+        status=account_status,
+        stage=stage,
+        grade_level_id=grade_level_id,
+        education_track=education_track,
+        stream=stream,
+        academic_year=academic_year,
     )
 
 

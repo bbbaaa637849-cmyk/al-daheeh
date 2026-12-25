@@ -25,7 +25,7 @@ from app.core.errors import (
 )
 from app.core.security import AuthSecurity
 from app.modules.auth.repository import AuthSessionRepository
-from app.modules.users.entities import UserAccount
+from app.modules.users.entities import EducationStage, UserAccount
 from app.modules.users.models import ADMIN_ROLE_ID, STUDENT_ROLE_ID
 from app.modules.users.repository import UserRepository
 from app.modules.users.schemas import (
@@ -68,11 +68,21 @@ class UserService:
         user_id: UUID,
         update: UserProfileUpdate,
     ) -> UserProfile:
+        resolved_stage = await self._resolve_academic_stage(
+            grade_level_id=update.grade_level_id,
+            stage=update.stage,
+        )
         user = await self._repository.update_profile(
             user_id,
             display_name=update.display_name,
             preferred_ui_locale=update.preferred_ui_locale,
             preferred_content_locale=update.preferred_content_locale,
+            education_track=update.education_track,
+            stage=resolved_stage,
+            grade_level_id=update.grade_level_id,
+            stream=update.stream,
+            academic_year=update.academic_year,
+            clear_academic_profile=update.clear_academic_profile,
         )
         if user is None:
             raise UnauthorizedError()
@@ -184,6 +194,11 @@ class UserService:
         query: str | None,
         role: str | None,
         status: str | None,
+        stage: str | None = None,
+        grade_level_id: UUID | None = None,
+        education_track: str | None = None,
+        stream: str | None = None,
+        academic_year: str | None = None,
     ) -> UserPage:
         accounts = await self._repository.list_admin(
             cursor=_decode_cursor(cursor) if cursor else None,
@@ -191,6 +206,11 @@ class UserService:
             query=query,
             role_id=(ADMIN_ROLE_ID if role == "admin" else STUDENT_ROLE_ID) if role else None,
             status=status,
+            stage=stage,
+            grade_level_id=grade_level_id,
+            education_track=education_track,
+            stream=stream,
+            academic_year=academic_year,
         )
         visible = accounts[:limit]
         return UserPage(
@@ -211,6 +231,10 @@ class UserService:
             raise ConflictError(
                 code="email_already_registered", detail="That email is already registered."
             )
+        resolved_stage = await self._resolve_academic_stage(
+            grade_level_id=request.grade_level_id,
+            stage=request.stage,
+        )
         password_hash = await asyncio.to_thread(
             self._security.passwords.hash, request.password.get_secret_value()
         )
@@ -223,6 +247,11 @@ class UserService:
                 preferred_ui_locale=request.preferred_ui_locale,
                 preferred_content_locale=request.preferred_content_locale,
                 role_id=ADMIN_ROLE_ID if request.role == "admin" else STUDENT_ROLE_ID,
+                education_track=request.education_track,
+                stage=resolved_stage,
+                grade_level_id=request.grade_level_id,
+                stream=request.stream,
+                academic_year=request.academic_year,
             )
             await self._session.commit()
         except IntegrityError as error:
@@ -238,6 +267,10 @@ class UserService:
         account = await self._repository.get_by_id_for_update(user_id)
         if account is None:
             raise NotFoundError()
+        resolved_stage = await self._resolve_academic_stage(
+            grade_level_id=update.grade_level_id,
+            stage=update.stage,
+        )
         losing_admin = "admin" in account.roles and (
             update.role == "student" or update.status == "disabled"
         )
@@ -254,6 +287,12 @@ class UserService:
                 role_id=(ADMIN_ROLE_ID if update.role == "admin" else STUDENT_ROLE_ID)
                 if update.role is not None
                 else None,
+                education_track=update.education_track,
+                stage=resolved_stage,
+                grade_level_id=update.grade_level_id,
+                stream=update.stream,
+                academic_year=update.academic_year,
+                clear_academic_profile=update.clear_academic_profile,
             )
             if update.status == "disabled" or update.role is not None:
                 await AuthSessionRepository(self._session).revoke_user_sessions(
@@ -345,6 +384,24 @@ class UserService:
                 code="last_active_admin", detail="At least one active administrator must remain."
             )
 
+    async def _resolve_academic_stage(
+        self, *, grade_level_id: UUID | None, stage: EducationStage | None
+    ) -> EducationStage | None:
+        if grade_level_id is None:
+            return stage
+        grade_stage = await self._repository.get_grade_level_stage(grade_level_id)
+        if grade_stage is None:
+            raise InvalidRequestError(
+                code="invalid_grade_level",
+                detail="The selected grade level does not exist.",
+            )
+        if stage is not None and stage != grade_stage:
+            raise InvalidRequestError(
+                code="stage_grade_mismatch",
+                detail="The selected grade level does not belong to the chosen stage.",
+            )
+        return grade_stage
+
 
 def profile_from_account(account: UserAccount) -> UserProfile:
     return UserProfile(
@@ -356,6 +413,11 @@ def profile_from_account(account: UserAccount) -> UserProfile:
         preferred_ui_locale=account.preferred_ui_locale,
         preferred_content_locale=account.preferred_content_locale,
         avatar_updated_at=account.avatar_updated_at,
+        education_track=account.education_track,
+        stage=account.stage,
+        grade_level_id=account.grade_level_id,
+        stream=account.stream,
+        academic_year=account.academic_year,
         created_at=account.created_at,
         updated_at=account.updated_at,
     )

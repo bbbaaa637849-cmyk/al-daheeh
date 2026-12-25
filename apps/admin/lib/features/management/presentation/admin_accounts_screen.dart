@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:student_admin/core/academic_structure.dart';
+import 'package:student_admin/features/content/presentation/admin_content_controller.dart';
 import 'package:student_admin/features/management/presentation/admin_operations_controller.dart';
 import 'package:student_admin/l10n/generated/app_localizations.dart';
 
@@ -19,10 +21,16 @@ final class AdminAccountsScreen extends ConsumerStatefulWidget {
 final class _AdminAccountsScreenState
     extends ConsumerState<AdminAccountsScreen> {
   final _search = TextEditingController();
+  final _academicYear = TextEditingController();
   late Future<AdminUserPageDto> _future;
   final _items = <AuthenticatedUser>[];
+  List<AdminGradeLevelDto> _gradeLevels = const [];
   String? _cursor;
   String? _status;
+  String? _stage;
+  String? _gradeLevelId;
+  String? _educationTrack;
+  String? _stream;
   bool _loadingMore = false;
   Timer? _searchDebounce;
 
@@ -30,19 +38,45 @@ final class _AdminAccountsScreenState
   void initState() {
     super.initState();
     _future = _loadFirst();
+    _loadGradeLevels();
   }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
     _search.dispose();
+    _academicYear.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadGradeLevels() async {
+    try {
+      final page = await ref
+          .read(adminContentRepositoryProvider)
+          .gradeLevels(limit: 100);
+      if (mounted) {
+        setState(() => _gradeLevels = page.items);
+      }
+    } on Object {
+      // Grade levels remain optional if the lookup fails.
+    }
   }
 
   Future<AdminUserPageDto> _loadFirst() async {
     final page = await ref
         .read(adminOperationsRepositoryProvider)
-        .users(role: widget.role, status: _status, query: _search.text);
+        .users(
+          role: widget.role,
+          status: _status,
+          query: _search.text,
+          stage: widget.role == 'student' ? _stage : null,
+          gradeLevelId: widget.role == 'student' ? _gradeLevelId : null,
+          educationTrack: widget.role == 'student' ? _educationTrack : null,
+          stream: widget.role == 'student' ? _stream : null,
+          academicYear: widget.role == 'student'
+              ? normalizeAcademicYear(_academicYear.text)
+              : null,
+        );
     _items
       ..clear()
       ..addAll(page.items);
@@ -62,6 +96,13 @@ final class _AdminAccountsScreenState
             role: widget.role,
             status: _status,
             query: _search.text,
+            stage: widget.role == 'student' ? _stage : null,
+            gradeLevelId: widget.role == 'student' ? _gradeLevelId : null,
+            educationTrack: widget.role == 'student' ? _educationTrack : null,
+            stream: widget.role == 'student' ? _stream : null,
+            academicYear: widget.role == 'student'
+                ? normalizeAcademicYear(_academicYear.text)
+                : null,
             cursor: _cursor,
           );
       if (mounted) {
@@ -80,7 +121,11 @@ final class _AdminAccountsScreenState
   Future<void> _edit(AuthenticatedUser? existing) async {
     final form = await showDialog<_UserForm>(
       context: context,
-      builder: (_) => _UserDialog(existing: existing, defaultRole: widget.role),
+      builder: (_) => _UserDialog(
+        existing: existing,
+        defaultRole: widget.role,
+        gradeLevels: _gradeLevels,
+      ),
     );
     if (form == null || !mounted) return;
     final l = AppLocalizations.of(context);
@@ -97,6 +142,11 @@ final class _AdminAccountsScreenState
           displayName: form.displayName,
           password: form.password!,
           role: form.role,
+          educationTrack: form.educationTrack,
+          stage: form.stage,
+          gradeLevelId: form.gradeLevelId,
+          stream: form.stream,
+          academicYear: form.academicYear,
         );
       } else {
         await repository.updateUser(
@@ -105,6 +155,12 @@ final class _AdminAccountsScreenState
           displayName: form.displayName,
           status: form.status,
           role: form.role,
+          educationTrack: form.educationTrack,
+          stage: form.stage,
+          gradeLevelId: form.gradeLevelId,
+          stream: form.stream,
+          academicYear: form.academicYear,
+          clearAcademicProfile: form.clearAcademicProfile,
         );
       }
       if (mounted) _refresh();
@@ -209,6 +265,8 @@ final class _AdminAccountsScreenState
       );
 
   Widget _desktopTable(AppLocalizations l) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final showAcademicColumn = widget.role == 'student';
     Widget cell(Widget child, {bool heading = false}) => Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(12, 9, 12, 9),
       child: DefaultTextStyle.merge(
@@ -226,13 +284,21 @@ final class _AdminAccountsScreenState
           child: Table(
             key: const Key('adminAccountsTable'),
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            columnWidths: const {
-              0: FlexColumnWidth(3),
-              1: FlexColumnWidth(1.4),
-              2: FlexColumnWidth(1.4),
-              3: FlexColumnWidth(2.3),
-              4: FixedColumnWidth(72),
-            },
+            columnWidths: showAcademicColumn
+                ? const {
+                    0: FlexColumnWidth(2.5),
+                    1: FlexColumnWidth(2.8),
+                    2: FlexColumnWidth(1.2),
+                    3: FlexColumnWidth(2.0),
+                    4: FixedColumnWidth(72),
+                  }
+                : const {
+                    0: FlexColumnWidth(3),
+                    1: FlexColumnWidth(1.4),
+                    2: FlexColumnWidth(1.4),
+                    3: FlexColumnWidth(2.3),
+                    4: FixedColumnWidth(72),
+                  },
             border: TableBorder(
               horizontalInside: BorderSide(
                 color: Theme.of(context).colorScheme.outlineVariant,
@@ -245,7 +311,10 @@ final class _AdminAccountsScreenState
                 ),
                 children: [
                   cell(Text(l.displayName), heading: true),
-                  cell(Text(l.role), heading: true),
+                  cell(
+                    Text(showAcademicColumn ? l.academicProfile : l.role),
+                    heading: true,
+                  ),
                   cell(Text(l.accountStatus), heading: true),
                   cell(Text(l.activeSessions), heading: true),
                   cell(Text(l.actions), heading: true),
@@ -262,7 +331,20 @@ final class _AdminAccountsScreenState
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    cell(Text(account.isAdmin ? l.admin : l.student)),
+                    cell(
+                      showAcademicColumn
+                          ? Text(
+                              formatStudentAcademicSummary(
+                                l,
+                                account,
+                                _gradeLevels,
+                                languageCode,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            )
+                          : Text(account.isAdmin ? l.admin : l.student),
+                    ),
                     cell(
                       Chip(
                         label: Text(
@@ -300,6 +382,10 @@ final class _AdminAccountsScreenState
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final filteredGrades = _stage == null
+        ? _gradeLevels
+        : _gradeLevels.where((item) => item.stage == _stage).toList();
     return Column(
       children: [
         Padding(
@@ -375,6 +461,117 @@ final class _AdminAccountsScreenState
                   },
                 ),
               ),
+              if (widget.role == 'student') ...[
+                SizedBox(
+                  width: 170,
+                  child: DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue: _stage,
+                    decoration: InputDecoration(labelText: l.stage),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l.allStages)),
+                      for (final stage in kEgyptianStages)
+                        DropdownMenuItem(
+                          value: stage,
+                          child: Text(stageLabel(l, stage)),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        _stage = value;
+                        if (_gradeLevelId != null &&
+                            value != null &&
+                            !_gradeLevels.any(
+                              (g) => g.id == _gradeLevelId && g.stage == value,
+                            )) {
+                          _gradeLevelId = null;
+                        }
+                      });
+                      _refresh();
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 210,
+                  child: DropdownButtonFormField<String?>(
+                    key: ValueKey('student-grade-filter-$_stage'),
+                    isExpanded: true,
+                    initialValue: filteredGrades.any((g) => g.id == _gradeLevelId)
+                        ? _gradeLevelId
+                        : null,
+                    decoration: InputDecoration(labelText: l.gradeLevel),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l.allGrades)),
+                      for (final grade in filteredGrades)
+                        DropdownMenuItem(
+                          value: grade.id,
+                          child: Text(gradeLevelLabel(grade, languageCode)),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      _gradeLevelId = value;
+                      _refresh();
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 170,
+                  child: DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue: _educationTrack,
+                    decoration: InputDecoration(labelText: l.educationTrack),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l.allTracks)),
+                      for (final track in kEgyptianTracks)
+                        DropdownMenuItem(
+                          value: track,
+                          child: Text(trackLabel(l, track)),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      _educationTrack = value;
+                      _refresh();
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 180,
+                  child: DropdownButtonFormField<String?>(
+                    isExpanded: true,
+                    initialValue: _stream,
+                    decoration: InputDecoration(labelText: l.stream),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(l.allStreams)),
+                      for (final stream in kEgyptianStreams)
+                        DropdownMenuItem(
+                          value: stream,
+                          child: Text(streamLabel(l, stream)),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      _stream = value;
+                      _refresh();
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 160,
+                  child: TextField(
+                    controller: _academicYear,
+                    onSubmitted: (_) => _refresh(),
+                    decoration: InputDecoration(
+                      labelText: l.academicYear,
+                      hintText: l.academicYearHint,
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        tooltip: l.search,
+                        onPressed: _refresh,
+                        icon: const Icon(Icons.arrow_forward),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -427,7 +624,12 @@ final class _AdminAccountsScreenState
                         ),
                         title: Text(account.displayName),
                         subtitle: Text(
-                          account.status == 'active' ? l.active : l.disabled,
+                          widget.role == 'student'
+                              ? '${account.status == 'active' ? l.active : l.disabled} • '
+                                '${formatStudentAcademicSummary(l, account, _gradeLevels, languageCode)}'
+                              : account.status == 'active'
+                              ? l.active
+                              : l.disabled,
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -644,6 +846,12 @@ final class _UserForm {
     required this.password,
     required this.role,
     required this.status,
+    this.educationTrack,
+    this.stage,
+    this.gradeLevelId,
+    this.stream,
+    this.academicYear,
+    this.clearAcademicProfile = false,
   });
 
   final String email;
@@ -651,13 +859,24 @@ final class _UserForm {
   final String? password;
   final String role;
   final String status;
+  final String? educationTrack;
+  final String? stage;
+  final String? gradeLevelId;
+  final String? stream;
+  final String? academicYear;
+  final bool clearAcademicProfile;
 }
 
 final class _UserDialog extends StatefulWidget {
-  const _UserDialog({required this.existing, required this.defaultRole});
+  const _UserDialog({
+    required this.existing,
+    required this.defaultRole,
+    required this.gradeLevels,
+  });
 
   final AuthenticatedUser? existing;
   final String defaultRole;
+  final List<AdminGradeLevelDto> gradeLevels;
 
   @override
   State<_UserDialog> createState() => _UserDialogState();
@@ -668,21 +887,43 @@ final class _UserDialogState extends State<_UserDialog> {
   late final _email = TextEditingController(text: widget.existing?.email);
   late final _name = TextEditingController(text: widget.existing?.displayName);
   final _password = TextEditingController();
+  late final _academicYear = TextEditingController(
+    text: widget.existing?.academicYear ?? '',
+  );
   late String _role = widget.existing?.isAdmin == true
       ? 'admin'
       : widget.defaultRole;
   late String _status = widget.existing?.status ?? 'active';
+  late String? _stage = widget.existing?.stage;
+  late String? _gradeLevelId = widget.existing?.gradeLevelId;
+  late String? _educationTrack = widget.existing?.educationTrack;
+  late String? _stream = widget.existing?.stream;
 
   @override
   void dispose() {
     _email.dispose();
     _name.dispose();
     _password.dispose();
+    _academicYear.dispose();
     super.dispose();
   }
 
   void _save() {
     if (!_form.currentState!.validate()) return;
+    final normalizedYear = normalizeAcademicYear(_academicYear.text);
+    final isStudent = _role == 'student';
+    final existingHadProfile =
+        widget.existing?.educationTrack != null ||
+        widget.existing?.stage != null ||
+        widget.existing?.gradeLevelId != null ||
+        widget.existing?.stream != null ||
+        widget.existing?.academicYear != null;
+    final allCleared =
+        _educationTrack == null &&
+        _stage == null &&
+        _gradeLevelId == null &&
+        _stream == null &&
+        normalizedYear == null;
     Navigator.pop(
       context,
       _UserForm(
@@ -691,6 +932,15 @@ final class _UserDialogState extends State<_UserDialog> {
         password: widget.existing == null ? _password.text : null,
         role: _role,
         status: _status,
+        educationTrack: isStudent ? _educationTrack : null,
+        stage: isStudent ? _stage : null,
+        gradeLevelId: isStudent ? _gradeLevelId : null,
+        stream: isStudent ? _stream : null,
+        academicYear: isStudent ? normalizedYear : null,
+        clearAcademicProfile:
+            widget.existing != null &&
+            existingHadProfile &&
+            (!isStudent || allCleared),
       ),
     );
   }
@@ -698,10 +948,14 @@ final class _UserDialogState extends State<_UserDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final filteredGrades = _stage == null
+        ? widget.gradeLevels
+        : widget.gradeLevels.where((item) => item.stage == _stage).toList();
     return AlertDialog(
       title: Text(widget.existing == null ? l.addAccount : l.editAccount),
       content: SizedBox(
-        width: 450,
+        width: 500,
         child: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -758,6 +1012,127 @@ final class _UserDialogState extends State<_UserDialog> {
                     ],
                     onChanged: (value) => setState(() => _status = value!),
                   ),
+                if (_role == 'student') ...[
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.academicProfile,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _stage = null;
+                          _gradeLevelId = null;
+                          _educationTrack = null;
+                          _stream = null;
+                          _academicYear.clear();
+                        }),
+                        child: Text(l.clearAcademicProfile),
+                      ),
+                    ],
+                  ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: _stage,
+                    decoration: InputDecoration(labelText: l.stage),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(l.notSpecified),
+                      ),
+                      for (final stage in kEgyptianStages)
+                        DropdownMenuItem(
+                          value: stage,
+                          child: Text(stageLabel(l, stage)),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _stage = value;
+                      if (_gradeLevelId != null &&
+                          value != null &&
+                          !widget.gradeLevels.any(
+                            (g) => g.id == _gradeLevelId && g.stage == value,
+                          )) {
+                        _gradeLevelId = null;
+                      }
+                    }),
+                  ),
+                  DropdownButtonFormField<String?>(
+                    key: ValueKey('dialog-grade-$_stage'),
+                    initialValue:
+                        filteredGrades.any((g) => g.id == _gradeLevelId)
+                        ? _gradeLevelId
+                        : null,
+                    decoration: InputDecoration(labelText: l.gradeLevel),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(l.notSpecified),
+                      ),
+                      for (final grade in filteredGrades)
+                        DropdownMenuItem(
+                          value: grade.id,
+                          child: Text(gradeLevelLabel(grade, languageCode)),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _gradeLevelId = value;
+                      if (value != null) {
+                        final matched = widget.gradeLevels
+                            .where((g) => g.id == value)
+                            .firstOrNull;
+                        if (matched != null) {
+                          _stage = matched.stage;
+                        }
+                      }
+                    }),
+                  ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: _educationTrack,
+                    decoration: InputDecoration(labelText: l.educationTrack),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(l.notSpecified),
+                      ),
+                      for (final track in kEgyptianTracks)
+                        DropdownMenuItem(
+                          value: track,
+                          child: Text(trackLabel(l, track)),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _educationTrack = value),
+                  ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: _stream,
+                    decoration: InputDecoration(labelText: l.stream),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(l.notSpecified),
+                      ),
+                      for (final stream in kEgyptianStreams)
+                        DropdownMenuItem(
+                          value: stream,
+                          child: Text(streamLabel(l, stream)),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _stream = value),
+                  ),
+                  TextFormField(
+                    controller: _academicYear,
+                    decoration: InputDecoration(
+                      labelText: l.academicYear,
+                      hintText: l.academicYearHint,
+                    ),
+                    validator: (value) => isValidAcademicYear(value)
+                        ? null
+                        : l.invalidAcademicYear,
+                  ),
+                ],
               ],
             ),
           ),

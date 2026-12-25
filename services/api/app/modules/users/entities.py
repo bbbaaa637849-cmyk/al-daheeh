@@ -8,6 +8,9 @@ from uuid import UUID
 LocaleCode = Literal["en", "ar"]
 RoleName = Literal["student", "admin"]
 UserStatus = Literal["active", "disabled"]
+EducationTrack = Literal["general", "languages", "azhar", "technical"]
+EducationStage = Literal["primary", "preparatory", "secondary"]
+AcademicStream = Literal["none", "scientific", "literary", "sci_science", "sci_math"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,3 +30,8 @@ class UserAccount:
     roles: tuple[RoleName, ...]
     created_at: datetime
     updated_at: datetime
+    education_track: EducationTrack | None = None
+    stage: EducationStage | None = None
+    grade_level_id: UUID | None = None
+    stream: AcademicStream | None = None
+    academic_year: str | None = None

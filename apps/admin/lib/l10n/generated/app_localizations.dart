@@ -1133,7 +1133,7 @@ abstract class AppLocalizations {
   /// No description provided for @categories.
   ///
   /// In en, this message translates to:
-  /// **'Categories'**
+  /// **'Subject branches'**
   String get categories;
 
   /// No description provided for @chapters.
@@ -1289,7 +1289,7 @@ abstract class AppLocalizations {
   /// No description provided for @category.
   ///
   /// In en, this message translates to:
-  /// **'Category'**
+  /// **'Subject branch'**
   String get category;
 
   /// No description provided for @chapter.
@@ -1697,7 +1697,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationsTitleAr.
   ///
   /// In en, this message translates to:
-  /// **'Arabic title (optional)'**
+  /// **'Arabic title'**
   String get notificationsTitleAr;
 
   /// No description provided for @notificationsBodyEn.
@@ -1709,7 +1709,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationsBodyAr.
   ///
   /// In en, this message translates to:
-  /// **'Arabic message (optional)'**
+  /// **'Arabic message'**
   String get notificationsBodyAr;
 
   /// No description provided for @notificationsSchedule.
@@ -1721,7 +1721,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationsRequired.
   ///
   /// In en, this message translates to:
-  /// **'Complete the required fields and select a group if needed.'**
+  /// **'Enter at least one complete language (title and message) and select a group if needed.'**
   String get notificationsRequired;
 
   /// No description provided for @ocrRunAction.
@@ -1771,6 +1771,1128 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OCR failed'**
   String get ocrStatusFailed;
+
+  /// No description provided for @gradeLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade levels'**
+  String get gradeLevels;
+
+  /// No description provided for @gradeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade level'**
+  String get gradeLevel;
+
+  /// No description provided for @allGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'All grades'**
+  String get allGrades;
+
+  /// No description provided for @addGradeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add grade level'**
+  String get addGradeLevel;
+
+  /// No description provided for @editGradeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit grade level'**
+  String get editGradeLevel;
+
+  /// No description provided for @gradeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade code'**
+  String get gradeCode;
+
+  /// No description provided for @gradeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade number'**
+  String get gradeNumber;
+
+  /// No description provided for @confirmDeleteGradeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive or delete this grade level? Linked subjects and student records remain safe.'**
+  String get confirmDeleteGradeLevel;
+
+  /// No description provided for @stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Educational stage'**
+  String get stage;
+
+  /// No description provided for @allStages.
+  ///
+  /// In en, this message translates to:
+  /// **'All stages'**
+  String get allStages;
+
+  /// No description provided for @stagePrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get stagePrimary;
+
+  /// No description provided for @stagePreparatory.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparatory'**
+  String get stagePreparatory;
+
+  /// No description provided for @stageSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary'**
+  String get stageSecondary;
+
+  /// No description provided for @educationTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Education track'**
+  String get educationTrack;
+
+  /// No description provided for @allTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'All tracks'**
+  String get allTracks;
+
+  /// No description provided for @trackGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General (Arabic)'**
+  String get trackGeneral;
+
+  /// No description provided for @trackLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get trackLanguages;
+
+  /// No description provided for @trackAzhar.
+  ///
+  /// In en, this message translates to:
+  /// **'Al-Azhar'**
+  String get trackAzhar;
+
+  /// No description provided for @trackTechnical.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical'**
+  String get trackTechnical;
+
+  /// No description provided for @stream.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream'**
+  String get stream;
+
+  /// No description provided for @allStreams.
+  ///
+  /// In en, this message translates to:
+  /// **'All streams'**
+  String get allStreams;
+
+  /// No description provided for @streamNone.
+  ///
+  /// In en, this message translates to:
+  /// **'General / No stream'**
+  String get streamNone;
+
+  /// No description provided for @streamScientific.
+  ///
+  /// In en, this message translates to:
+  /// **'Scientific'**
+  String get streamScientific;
+
+  /// No description provided for @streamLiterary.
+  ///
+  /// In en, this message translates to:
+  /// **'Literary'**
+  String get streamLiterary;
+
+  /// No description provided for @streamSciScience.
+  ///
+  /// In en, this message translates to:
+  /// **'Scientific - Sciences'**
+  String get streamSciScience;
+
+  /// No description provided for @streamSciMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Scientific - Math'**
+  String get streamSciMath;
+
+  /// No description provided for @term.
+  ///
+  /// In en, this message translates to:
+  /// **'Term'**
+  String get term;
+
+  /// No description provided for @allTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'All terms'**
+  String get allTerms;
+
+  /// No description provided for @termFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Term 1'**
+  String get termFirst;
+
+  /// No description provided for @termSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Term 2'**
+  String get termSecond;
+
+  /// No description provided for @termFullYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Full year'**
+  String get termFullYear;
+
+  /// No description provided for @academicYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic year'**
+  String get academicYear;
+
+  /// No description provided for @academicYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 2026-2027'**
+  String get academicYearHint;
+
+  /// No description provided for @invalidAcademicYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an academic year like 2026-2027 (consecutive years).'**
+  String get invalidAcademicYear;
+
+  /// No description provided for @academicProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic profile'**
+  String get academicProfile;
+
+  /// No description provided for @academicProfileUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get academicProfileUnset;
+
+  /// No description provided for @clearAcademicProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear academic profile'**
+  String get clearAcademicProfile;
+
+  /// No description provided for @subjectMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade & track assignments'**
+  String get subjectMappings;
+
+  /// No description provided for @addSubjectMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Add grade assignment'**
+  String get addSubjectMapping;
+
+  /// No description provided for @removeSubjectMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove assignment'**
+  String get removeSubjectMapping;
+
+  /// No description provided for @noSubjectMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'No grade assignments yet. Link this subject to one or more grades, tracks, or streams.'**
+  String get noSubjectMappings;
+
+  /// No description provided for @atLeastOneLanguageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter content in at least one language (Arabic or English).'**
+  String get atLeastOneLanguageRequired;
+
+  /// No description provided for @completeLanguagePairRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete all required fields for each language you fill.'**
+  String get completeLanguagePairRequired;
+
+  /// No description provided for @notSpecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get notSpecified;
+
+  /// No description provided for @resourceType.
+  ///
+  /// In en, this message translates to:
+  /// **'Resource type'**
+  String get resourceType;
+
+  /// No description provided for @allResourceTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All resource types'**
+  String get allResourceTypes;
+
+  /// No description provided for @resourceMinistryBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Ministry textbook'**
+  String get resourceMinistryBook;
+
+  /// No description provided for @resourceExternalBook.
+  ///
+  /// In en, this message translates to:
+  /// **'External book'**
+  String get resourceExternalBook;
+
+  /// No description provided for @resourceTeacherNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher notes'**
+  String get resourceTeacherNotes;
+
+  /// No description provided for @resourceRevisionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Revision summary'**
+  String get resourceRevisionSummary;
+
+  /// No description provided for @resourceQuestionBankPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Question bank PDF'**
+  String get resourceQuestionBankPdf;
+
+  /// No description provided for @resourcePastExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Past exam'**
+  String get resourcePastExam;
+
+  /// No description provided for @resourceAnswerKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer key'**
+  String get resourceAnswerKey;
+
+  /// No description provided for @authorOrSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Author / source'**
+  String get authorOrSource;
+
+  /// No description provided for @authorOrSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Ministry of Education, El-Moasser'**
+  String get authorOrSourceHint;
+
+  /// No description provided for @allKinds.
+  ///
+  /// In en, this message translates to:
+  /// **'All content kinds'**
+  String get allKinds;
+
+  /// No description provided for @filePurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'File purpose'**
+  String get filePurpose;
+
+  /// No description provided for @purposePrimaryPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary PDF'**
+  String get purposePrimaryPdf;
+
+  /// No description provided for @purposeAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment'**
+  String get purposeAttachment;
+
+  /// No description provided for @fileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'File label'**
+  String get fileLabel;
+
+  /// No description provided for @fileLabelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Chapter 1, Answer Key'**
+  String get fileLabelHint;
+
+  /// No description provided for @startPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Start page'**
+  String get startPage;
+
+  /// No description provided for @endPage.
+  ///
+  /// In en, this message translates to:
+  /// **'End page'**
+  String get endPage;
+
+  /// No description provided for @pageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Page range'**
+  String get pageRange;
+
+  /// No description provided for @pageRangeDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages {start}-{end}'**
+  String pageRangeDisplay(int start, int end);
+
+  /// No description provided for @invalidPageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid positive page numbers with end page >= start page.'**
+  String get invalidPageRange;
+
+  /// No description provided for @addAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add PDF / attachment'**
+  String get addAttachment;
+
+  /// No description provided for @editFileLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit file settings'**
+  String get editFileLink;
+
+  /// No description provided for @linkExistingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Link existing PDF'**
+  String get linkExistingPdf;
+
+  /// No description provided for @selectExistingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Select existing PDF'**
+  String get selectExistingPdf;
+
+  /// No description provided for @noExistingPdfsToLink.
+  ///
+  /// In en, this message translates to:
+  /// **'No uploaded PDFs are available in the current view to link.'**
+  String get noExistingPdfsToLink;
+
+  /// No description provided for @fileLinkedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF linked successfully.'**
+  String get fileLinkedSaved;
+
+  /// No description provided for @fileUpdatedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'File settings updated.'**
+  String get fileUpdatedSaved;
+
+  /// No description provided for @autoQueueOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-queue OCR after upload'**
+  String get autoQueueOcr;
+
+  /// No description provided for @autoQueueRag.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-queue AI / RAG indexing after save'**
+  String get autoQueueRag;
+
+  /// No description provided for @autoOcrAndRagQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Resource saved and background jobs queued.'**
+  String get autoOcrAndRagQueued;
+
+  /// No description provided for @autoJobsPartialFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Resource saved, but one or more background jobs could not be queued.'**
+  String get autoJobsPartialFailure;
+
+  /// No description provided for @curriculumResourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Curriculum resources & PDFs'**
+  String get curriculumResourcesTitle;
+
+  /// No description provided for @addCurriculumResource.
+  ///
+  /// In en, this message translates to:
+  /// **'Add curriculum resource'**
+  String get addCurriculumResource;
+
+  /// No description provided for @editCurriculumResource.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit curriculum resource'**
+  String get editCurriculumResource;
+
+  /// No description provided for @saveCurriculumResource.
+  ///
+  /// In en, this message translates to:
+  /// **'Save resource'**
+  String get saveCurriculumResource;
+
+  /// No description provided for @attachedFilesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files'**
+  String attachedFilesCount(int count);
+
+  /// No description provided for @clearPageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear page range'**
+  String get clearPageRange;
+
+  /// No description provided for @multiSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple select'**
+  String get multiSelect;
+
+  /// No description provided for @essay.
+  ///
+  /// In en, this message translates to:
+  /// **'Essay'**
+  String get essay;
+
+  /// No description provided for @allQuestionTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All question types'**
+  String get allQuestionTypes;
+
+  /// No description provided for @cognitiveLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cognitive level'**
+  String get cognitiveLevel;
+
+  /// No description provided for @allCognitiveLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'All cognitive levels'**
+  String get allCognitiveLevels;
+
+  /// No description provided for @cognitiveRecall.
+  ///
+  /// In en, this message translates to:
+  /// **'Recall / Knowledge'**
+  String get cognitiveRecall;
+
+  /// No description provided for @cognitiveUnderstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Understanding'**
+  String get cognitiveUnderstanding;
+
+  /// No description provided for @cognitiveApplication.
+  ///
+  /// In en, this message translates to:
+  /// **'Application'**
+  String get cognitiveApplication;
+
+  /// No description provided for @cognitiveHigherOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher-order thinking'**
+  String get cognitiveHigherOrder;
+
+  /// No description provided for @sourceTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Source / Exam tag'**
+  String get sourceTag;
+
+  /// No description provided for @sourceTagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Thanawiya 2024, Ministry Book, El-Moasser'**
+  String get sourceTagHint;
+
+  /// No description provided for @examYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam year'**
+  String get examYear;
+
+  /// No description provided for @examYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 2024'**
+  String get examYearHint;
+
+  /// No description provided for @invalidExamYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid year between 1990 and 2100.'**
+  String get invalidExamYear;
+
+  /// No description provided for @numericToleranceOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Numeric tolerance ± (optional)'**
+  String get numericToleranceOptional;
+
+  /// No description provided for @modelAnswerRubric.
+  ///
+  /// In en, this message translates to:
+  /// **'Model answer / Rubric'**
+  String get modelAnswerRubric;
+
+  /// No description provided for @multiSelectAnswerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one or more correct options'**
+  String get multiSelectAnswerHint;
+
+  /// No description provided for @selectAtLeastOneOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one correct option.'**
+  String get selectAtLeastOneOption;
+
+  /// No description provided for @passage.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage / Shared stem'**
+  String get passage;
+
+  /// No description provided for @passages.
+  ///
+  /// In en, this message translates to:
+  /// **'Passages'**
+  String get passages;
+
+  /// No description provided for @allPassages.
+  ///
+  /// In en, this message translates to:
+  /// **'All passages'**
+  String get allPassages;
+
+  /// No description provided for @noPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Standalone question (no passage)'**
+  String get noPassage;
+
+  /// No description provided for @managePassages.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage passages'**
+  String get managePassages;
+
+  /// No description provided for @addPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add passage'**
+  String get addPassage;
+
+  /// No description provided for @editPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit passage'**
+  String get editPassage;
+
+  /// No description provided for @passageTitleEn.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage title (English)'**
+  String get passageTitleEn;
+
+  /// No description provided for @passageTitleAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage title (Arabic)'**
+  String get passageTitleAr;
+
+  /// No description provided for @passageBodyEn.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage text (English)'**
+  String get passageBodyEn;
+
+  /// No description provided for @passageBodyAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage text (Arabic)'**
+  String get passageBodyAr;
+
+  /// No description provided for @confirmDeletePassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete or archive this passage? Linked questions will remain intact.'**
+  String get confirmDeletePassage;
+
+  /// No description provided for @passageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage saved successfully.'**
+  String get passageSaved;
+
+  /// No description provided for @questionImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Question image'**
+  String get questionImage;
+
+  /// No description provided for @passageImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage image'**
+  String get passageImage;
+
+  /// No description provided for @uploadImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload image'**
+  String get uploadImage;
+
+  /// No description provided for @replaceImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace image'**
+  String get replaceImage;
+
+  /// No description provided for @removeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove image'**
+  String get removeImage;
+
+  /// No description provided for @imageUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Image uploaded successfully.'**
+  String get imageUploaded;
+
+  /// No description provided for @imageUploadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG, JPEG, or WebP up to 5 MB.'**
+  String get imageUploadHint;
+
+  /// No description provided for @invalidImageFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid PNG, JPEG, or WebP image.'**
+  String get invalidImageFile;
+
+  /// No description provided for @mathHelperTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Math / LaTeX helper'**
+  String get mathHelperTitle;
+
+  /// No description provided for @mathPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Math preview'**
+  String get mathPreview;
+
+  /// No description provided for @mathHelperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap inline math in \$...\$ or display formulas in \$\$...\$\$.'**
+  String get mathHelperHint;
+
+  /// No description provided for @importContextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Default import context (optional — avoids raw UUIDs in file)'**
+  String get importContextTitle;
+
+  /// No description provided for @downloadCsvTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download CSV template'**
+  String get downloadCsvTemplate;
+
+  /// No description provided for @downloadJsonTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download JSON template'**
+  String get downloadJsonTemplate;
+
+  /// No description provided for @templateDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Template saved: {name}'**
+  String templateDownloaded(String name);
+
+  /// No description provided for @templateCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Template copied to clipboard.'**
+  String get templateCopied;
+
+  /// No description provided for @chooseImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose CSV / JSON file'**
+  String get chooseImportFile;
+
+  /// No description provided for @noImportFileSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No file selected yet.'**
+  String get noImportFileSelected;
+
+  /// No description provided for @importDefaultStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Default publication status'**
+  String get importDefaultStatus;
+
+  /// No description provided for @importReadyFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected file: {name}'**
+  String importReadyFile(String name);
+
+  /// No description provided for @allLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'All lessons'**
+  String get allLessons;
+
+  /// No description provided for @assessmentKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment kind'**
+  String get assessmentKind;
+
+  /// No description provided for @allAssessmentKinds.
+  ///
+  /// In en, this message translates to:
+  /// **'All assessment kinds'**
+  String get allAssessmentKinds;
+
+  /// No description provided for @assessmentLessonQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson quiz'**
+  String get assessmentLessonQuiz;
+
+  /// No description provided for @assessmentUnitExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit exam'**
+  String get assessmentUnitExam;
+
+  /// No description provided for @assessmentMonthlyExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly exam'**
+  String get assessmentMonthlyExam;
+
+  /// No description provided for @assessmentMidtermExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Midterm exam'**
+  String get assessmentMidtermExam;
+
+  /// No description provided for @assessmentFinalExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Final exam'**
+  String get assessmentFinalExam;
+
+  /// No description provided for @assessmentComprehensiveMock.
+  ///
+  /// In en, this message translates to:
+  /// **'Comprehensive mock'**
+  String get assessmentComprehensiveMock;
+
+  /// No description provided for @quizEndsAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam closing time'**
+  String get quizEndsAtLabel;
+
+  /// No description provided for @quizEndsAtNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No closing deadline'**
+  String get quizEndsAtNone;
+
+  /// No description provided for @quizEndsAtPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Set closing time'**
+  String get quizEndsAtPick;
+
+  /// No description provided for @quizEndsAtClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear closing time'**
+  String get quizEndsAtClear;
+
+  /// No description provided for @quizEndsBeforeStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing time must be after the start time.'**
+  String get quizEndsBeforeStarts;
+
+  /// No description provided for @maxAttemptsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max attempts (blank for unlimited)'**
+  String get maxAttemptsLabel;
+
+  /// No description provided for @unlimitedAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get unlimitedAttempts;
+
+  /// No description provided for @attemptsLimitDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} max attempts'**
+  String attemptsLimitDisplay(int count);
+
+  /// No description provided for @reviewPolicyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer review policy'**
+  String get reviewPolicyLabel;
+
+  /// No description provided for @reviewPolicyImmediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Show answers immediately'**
+  String get reviewPolicyImmediate;
+
+  /// No description provided for @reviewPolicyAfterClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Show after exam closes'**
+  String get reviewPolicyAfterClose;
+
+  /// No description provided for @reviewPolicyScoreOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Score only (hide answers)'**
+  String get reviewPolicyScoreOnly;
+
+  /// No description provided for @examAcademicTargeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic targeting (optional)'**
+  String get examAcademicTargeting;
+
+  /// No description provided for @generateBlueprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate blueprint'**
+  String get generateBlueprint;
+
+  /// No description provided for @blueprintDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam blueprint generator'**
+  String get blueprintDialogTitle;
+
+  /// No description provided for @blueprintDialogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample questions by difficulty, cognitive level, or type while keeping shared passages together.'**
+  String get blueprintDialogSubtitle;
+
+  /// No description provided for @blueprintEasyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy questions'**
+  String get blueprintEasyCount;
+
+  /// No description provided for @blueprintMediumCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium questions'**
+  String get blueprintMediumCount;
+
+  /// No description provided for @blueprintHardCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard questions'**
+  String get blueprintHardCount;
+
+  /// No description provided for @blueprintCognitiveQuotas.
+  ///
+  /// In en, this message translates to:
+  /// **'Cognitive level quotas (optional)'**
+  String get blueprintCognitiveQuotas;
+
+  /// No description provided for @blueprintTypeQuotas.
+  ///
+  /// In en, this message translates to:
+  /// **'Question type quotas (optional)'**
+  String get blueprintTypeQuotas;
+
+  /// No description provided for @blueprintKeepPassagesTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep passage questions together'**
+  String get blueprintKeepPassagesTogether;
+
+  /// No description provided for @blueprintPublishedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Published questions only'**
+  String get blueprintPublishedOnly;
+
+  /// No description provided for @blueprintGenerateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate selection'**
+  String get blueprintGenerateAction;
+
+  /// No description provided for @blueprintSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected {count} questions ({marks} marks)'**
+  String blueprintSummary(int count, String marks);
+
+  /// No description provided for @blueprintShortfallWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortfall on {key}: requested {requested}, selected {selected}'**
+  String blueprintShortfallWarning(String key, int requested, int selected);
+
+  /// No description provided for @blueprintZeroQuotaError.
+  ///
+  /// In en, this message translates to:
+  /// **'Request at least one question in difficulty, cognitive level, or type.'**
+  String get blueprintZeroQuotaError;
+
+  /// No description provided for @blueprintNoMatchingQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions matched the blueprint criteria.'**
+  String get blueprintNoMatchingQuestions;
+
+  /// No description provided for @blueprintAppliedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied {count} blueprint questions ({marks} marks).'**
+  String blueprintAppliedMessage(int count, String marks);
+
+  /// No description provided for @notificationsSegmentAudience.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic segment'**
+  String get notificationsSegmentAudience;
+
+  /// No description provided for @notificationsSegmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one academic filter (track, stage, grade, stream, or academic year).'**
+  String get notificationsSegmentHint;
+
+  /// No description provided for @notificationsSegmentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one academic filter for the target segment.'**
+  String get notificationsSegmentRequired;
+
+  /// No description provided for @dashboardAcademicFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic filters'**
+  String get dashboardAcademicFilters;
+
+  /// No description provided for @examPassRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam pass rate'**
+  String get examPassRate;
+
+  /// No description provided for @averageExamScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average exam score'**
+  String get averageExamScore;
+
+  /// No description provided for @stageBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance by educational stage'**
+  String get stageBreakdownTitle;
+
+  /// No description provided for @trackBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Students by education track'**
+  String get trackBreakdownTitle;
+
+  /// No description provided for @assessmentKindBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exams by assessment kind'**
+  String get assessmentKindBreakdownTitle;
+
+  /// No description provided for @noBreakdownData.
+  ///
+  /// In en, this message translates to:
+  /// **'No breakdown data available for the current filters.'**
+  String get noBreakdownData;
+
+  /// No description provided for @activeStudentsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} / {total} active'**
+  String activeStudentsShort(int active, int total);
+
+  /// No description provided for @attemptsCountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attempts'**
+  String attemptsCountShort(int count);
+
+  /// No description provided for @passRateShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass: {rate}%'**
+  String passRateShort(String rate);
+
+  /// No description provided for @avgScoreShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg: {score}%'**
+  String avgScoreShort(String score);
+
+  /// No description provided for @notAvailableShort.
+  ///
+  /// In en, this message translates to:
+  /// **'N/A'**
+  String get notAvailableShort;
 }
 
 class _AppLocalizationsDelegate

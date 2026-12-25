@@ -37,6 +37,199 @@ final class ContentTranslationInput {
       };
 }
 
+final class SubjectAcademicMappingInput {
+  const SubjectAcademicMappingInput({
+    required this.gradeLevelId,
+    this.educationTrack = 'general',
+    this.stream = 'none',
+    this.term = 'full_year',
+    this.academicYear,
+    this.sortOrder = 0,
+  });
+
+  final String gradeLevelId;
+  final String educationTrack;
+  final String stream;
+  final String term;
+  final String? academicYear;
+  final int sortOrder;
+
+  Map<String, Object?> toJson() => {
+        'grade_level_id': gradeLevelId,
+        'education_track': educationTrack,
+        'stream': stream,
+        'term': term,
+        'academic_year': academicYear,
+        'sort_order': sortOrder,
+      };
+}
+
+final class SubjectAcademicMappingDto {
+  const SubjectAcademicMappingDto({
+    required this.id,
+    required this.gradeLevelId,
+    required this.gradeCode,
+    required this.stage,
+    required this.gradeNumber,
+    required this.gradeNameEn,
+    required this.gradeNameAr,
+    required this.educationTrack,
+    required this.stream,
+    required this.term,
+    required this.academicYear,
+    required this.sortOrder,
+  });
+
+  factory SubjectAcademicMappingDto.fromJson(Map<String, Object?> json) {
+    return SubjectAcademicMappingDto(
+      id: _requiredString(json, 'id'),
+      gradeLevelId: _requiredString(json, 'grade_level_id'),
+      gradeCode: _requiredString(json, 'grade_code'),
+      stage: _requiredString(json, 'stage'),
+      gradeNumber: _requiredInt(json, 'grade_number'),
+      gradeNameEn: _requiredString(json, 'grade_name_en'),
+      gradeNameAr: _requiredString(json, 'grade_name_ar'),
+      educationTrack: _requiredString(json, 'education_track'),
+      stream: _requiredString(json, 'stream'),
+      term: _requiredString(json, 'term'),
+      academicYear: _optionalString(json, 'academic_year'),
+      sortOrder: _requiredInt(json, 'sort_order'),
+    );
+  }
+
+  final String id;
+  final String gradeLevelId;
+  final String gradeCode;
+  final String stage;
+  final int gradeNumber;
+  final String gradeNameEn;
+  final String gradeNameAr;
+  final String educationTrack;
+  final String stream;
+  final String term;
+  final String? academicYear;
+  final int sortOrder;
+
+  SubjectAcademicMappingInput toInput() => SubjectAcademicMappingInput(
+        gradeLevelId: gradeLevelId,
+        educationTrack: educationTrack,
+        stream: stream,
+        term: term,
+        academicYear: academicYear,
+        sortOrder: sortOrder,
+      );
+}
+
+final class GradeLevelDto {
+  const GradeLevelDto({
+    required this.id,
+    required this.code,
+    required this.stage,
+    required this.gradeNumber,
+    required this.locale,
+    required this.name,
+    required this.nameEn,
+    required this.nameAr,
+  });
+
+  factory GradeLevelDto.fromJson(Map<String, Object?> json) {
+    return GradeLevelDto(
+      id: _requiredString(json, 'id'),
+      code: _requiredString(json, 'code'),
+      stage: _requiredString(json, 'stage'),
+      gradeNumber: _requiredInt(json, 'grade_number'),
+      locale: _requiredString(json, 'locale'),
+      name: _requiredString(json, 'name'),
+      nameEn: _requiredString(json, 'name_en'),
+      nameAr: _requiredString(json, 'name_ar'),
+    );
+  }
+
+  final String id;
+  final String code;
+  final String stage;
+  final int gradeNumber;
+  final String locale;
+  final String name;
+  final String nameEn;
+  final String nameAr;
+}
+
+final class GradeLevelPageDto {
+  const GradeLevelPageDto({required this.items, required this.nextCursor});
+
+  factory GradeLevelPageDto.fromJson(Map<String, Object?> json) {
+    return GradeLevelPageDto(
+      items: _objectList(json, 'items')
+          .map(GradeLevelDto.fromJson)
+          .toList(growable: false),
+      nextCursor: _optionalString(json, 'next_cursor'),
+    );
+  }
+
+  final List<GradeLevelDto> items;
+  final String? nextCursor;
+}
+
+final class AdminGradeLevelDto {
+  const AdminGradeLevelDto({
+    required this.id,
+    required this.code,
+    required this.stage,
+    required this.gradeNumber,
+    required this.nameEn,
+    required this.nameAr,
+    required this.status,
+    required this.sortOrder,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory AdminGradeLevelDto.fromJson(Map<String, Object?> json) {
+    final createdRaw = _optionalString(json, 'created_at');
+    final updatedRaw = _optionalString(json, 'updated_at');
+    return AdminGradeLevelDto(
+      id: _requiredString(json, 'id'),
+      code: _requiredString(json, 'code'),
+      stage: _requiredString(json, 'stage'),
+      gradeNumber: _requiredInt(json, 'grade_number'),
+      nameEn: _requiredString(json, 'name_en'),
+      nameAr: _requiredString(json, 'name_ar'),
+      status: _requiredString(json, 'status'),
+      sortOrder: _requiredInt(json, 'sort_order'),
+      createdAt: createdRaw == null ? null : DateTime.parse(createdRaw),
+      updatedAt: updatedRaw == null ? null : DateTime.parse(updatedRaw),
+    );
+  }
+
+  final String id;
+  final String code;
+  final String stage;
+  final int gradeNumber;
+  final String nameEn;
+  final String nameAr;
+  final String status;
+  final int sortOrder;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+}
+
+final class AdminGradeLevelPageDto {
+  const AdminGradeLevelPageDto({required this.items, required this.nextCursor});
+
+  factory AdminGradeLevelPageDto.fromJson(Map<String, Object?> json) {
+    return AdminGradeLevelPageDto(
+      items: _objectList(json, 'items')
+          .map(AdminGradeLevelDto.fromJson)
+          .toList(growable: false),
+      nextCursor: _optionalString(json, 'next_cursor'),
+    );
+  }
+
+  final List<AdminGradeLevelDto> items;
+  final String? nextCursor;
+}
+
 final class LocalizedNamedItem {
   const LocalizedNamedItem({
     required this.id,
@@ -45,6 +238,8 @@ final class LocalizedNamedItem {
     required this.name,
     required this.description,
     this.subjectId,
+    this.term,
+    this.academicMappings = const [],
   });
 
   factory LocalizedNamedItem.fromJson(Map<String, Object?> json) {
@@ -55,6 +250,10 @@ final class LocalizedNamedItem {
       name: _requiredString(json, 'name'),
       description: _optionalString(json, 'description'),
       subjectId: _optionalString(json, 'subject_id'),
+      term: _optionalString(json, 'term'),
+      academicMappings: _optionalObjectList(json, 'academic_mappings')
+          .map(SubjectAcademicMappingDto.fromJson)
+          .toList(growable: false),
     );
   }
 
@@ -64,6 +263,8 @@ final class LocalizedNamedItem {
   final String name;
   final String? description;
   final String? subjectId;
+  final String? term;
+  final List<SubjectAcademicMappingDto> academicMappings;
 }
 
 final class ContentDocument {
@@ -80,6 +281,9 @@ final class ContentDocument {
     required this.pageCount,
     required this.textAvailable,
     this.ocrStatus = 'not_needed',
+    this.startPage,
+    this.endPage,
+    this.label,
   });
 
   factory ContentDocument.fromJson(Map<String, Object?> json) {
@@ -96,6 +300,9 @@ final class ContentDocument {
       pageCount: _requiredInt(json, 'page_count'),
       textAvailable: _requiredBool(json, 'text_available'),
       ocrStatus: _optionalString(json, 'ocr_status') ?? 'not_needed',
+      startPage: _optionalInt(json, 'start_page'),
+      endPage: _optionalInt(json, 'end_page'),
+      label: _optionalString(json, 'label'),
     );
   }
 
@@ -111,6 +318,9 @@ final class ContentDocument {
   final int pageCount;
   final bool textAvailable;
   final String ocrStatus;
+  final int? startPage;
+  final int? endPage;
+  final String? label;
 }
 
 final class OcrCapabilityDto {
@@ -226,6 +436,10 @@ final class EducationalContent {
     required this.body,
     required this.files,
     required this.isFavorite,
+    this.resourceType,
+    this.term,
+    this.academicYear,
+    this.authorOrSource,
   });
 
   factory EducationalContent.fromJson(Map<String, Object?> json) {
@@ -244,6 +458,10 @@ final class EducationalContent {
           .map(ContentDocument.fromJson)
           .toList(growable: false),
       isFavorite: _requiredBool(json, 'is_favorite'),
+      resourceType: _optionalString(json, 'resource_type'),
+      term: _optionalString(json, 'term'),
+      academicYear: _optionalString(json, 'academic_year'),
+      authorOrSource: _optionalString(json, 'author_or_source'),
     );
   }
 
@@ -259,6 +477,10 @@ final class EducationalContent {
   final String? body;
   final List<ContentDocument> files;
   final bool isFavorite;
+  final String? resourceType;
+  final String? term;
+  final String? academicYear;
+  final String? authorOrSource;
 }
 
 final class NamedItemPage {
@@ -320,6 +542,8 @@ final class AdminNamedItem {
     required this.sortOrder,
     required this.translations,
     this.subjectId,
+    this.term,
+    this.academicMappings = const [],
   });
 
   factory AdminNamedItem.fromJson(Map<String, Object?> json) {
@@ -331,6 +555,10 @@ final class AdminNamedItem {
           .map(AdminNamedTranslation.fromJson)
           .toList(growable: false),
       subjectId: _optionalString(json, 'subject_id'),
+      term: _optionalString(json, 'term'),
+      academicMappings: _optionalObjectList(json, 'academic_mappings')
+          .map(SubjectAcademicMappingDto.fromJson)
+          .toList(growable: false),
     );
   }
 
@@ -339,6 +567,8 @@ final class AdminNamedItem {
   final int sortOrder;
   final List<AdminNamedTranslation> translations;
   final String? subjectId;
+  final String? term;
+  final List<SubjectAcademicMappingDto> academicMappings;
 }
 
 final class AdminNamedItemPage {
@@ -391,6 +621,10 @@ final class AdminEducationalContent {
     required this.sortOrder,
     required this.translations,
     required this.files,
+    this.resourceType,
+    this.term,
+    this.academicYear,
+    this.authorOrSource,
   });
 
   factory AdminEducationalContent.fromJson(Map<String, Object?> json) {
@@ -408,6 +642,10 @@ final class AdminEducationalContent {
       files: _objectList(json, 'files')
           .map(ContentDocument.fromJson)
           .toList(growable: false),
+      resourceType: _optionalString(json, 'resource_type'),
+      term: _optionalString(json, 'term'),
+      academicYear: _optionalString(json, 'academic_year'),
+      authorOrSource: _optionalString(json, 'author_or_source'),
     );
   }
 
@@ -420,6 +658,10 @@ final class AdminEducationalContent {
   final int sortOrder;
   final List<AdminContentTranslation> translations;
   final List<ContentDocument> files;
+  final String? resourceType;
+  final String? term;
+  final String? academicYear;
+  final String? authorOrSource;
 }
 
 final class AdminContentPage {
@@ -454,6 +696,25 @@ List<Map<String, Object?>> _objectList(
   }).toList(growable: false);
 }
 
+List<Map<String, Object?>> _optionalObjectList(
+  Map<String, Object?> json,
+  String key,
+) {
+  final value = json[key];
+  if (value == null) {
+    return const [];
+  }
+  if (value is! List<Object?>) {
+    throw FormatException('Expected "$key" to be a JSON array.');
+  }
+  return value.map((item) {
+    if (item is! Map<String, Object?>) {
+      throw FormatException('Expected each "$key" item to be an object.');
+    }
+    return item;
+  }).toList(growable: false);
+}
+
 String _requiredString(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value is! String) {
@@ -476,6 +737,14 @@ int _requiredInt(Map<String, Object?> json, String key) {
     throw FormatException('Expected "$key" to be an integer.');
   }
   return value;
+}
+
+int? _optionalInt(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value != null && value is! int) {
+    throw FormatException('Expected "$key" to be a nullable integer.');
+  }
+  return value as int?;
 }
 
 bool _requiredBool(Map<String, Object?> json, String key) {

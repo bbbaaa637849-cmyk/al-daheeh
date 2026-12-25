@@ -42,6 +42,45 @@ class AdminRecentActivity(BaseModel):
     occurred_at: datetime
 
 
+class AdminStageBreakdown(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stage: str
+    total_students: int = Field(ge=0)
+    active_students: int = Field(ge=0)
+    completed_quizzes: int = Field(ge=0)
+    average_exam_percentage: float | None = None
+    exam_pass_rate: float | None = None
+
+
+class AdminTrackBreakdown(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    education_track: str
+    total_students: int = Field(ge=0)
+    active_students: int = Field(ge=0)
+
+
+class AdminAssessmentKindBreakdown(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    assessment_kind: str
+    quizzes: int = Field(ge=0)
+    completed_attempts: int = Field(ge=0)
+    average_percentage: float | None = None
+    pass_rate: float | None = None
+
+
+class AdminDashboardFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    stage: str | None = None
+    grade_level_id: UUID | None = None
+    education_track: str | None = None
+    stream: str | None = None
+    term: str | None = None
+
+
 class AdminDashboard(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -50,3 +89,9 @@ class AdminDashboard(BaseModel):
     inventory: AdminInventory
     daily_activity: list[AdminDailyActivity]
     recent_activity: list[AdminRecentActivity]
+    exam_pass_rate: float | None = None
+    average_exam_percentage: float | None = None
+    stage_breakdown: list[AdminStageBreakdown] = Field(default_factory=list)
+    track_breakdown: list[AdminTrackBreakdown] = Field(default_factory=list)
+    assessment_kind_breakdown: list[AdminAssessmentKindBreakdown] = Field(default_factory=list)
+    applied_filters: AdminDashboardFilters = Field(default_factory=AdminDashboardFilters)

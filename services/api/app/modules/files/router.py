@@ -16,6 +16,8 @@ from app.modules.auth.entities import Principal
 from app.modules.catalog.schemas import FilePurpose, FileSummary, LocaleCode
 from app.modules.files.ocr_service import FileOcrService
 from app.modules.files.schemas import (
+    ContentFileLinkCreate,
+    ContentFileUpdate,
     FileOcrRequest,
     FileOcrSearchResult,
     FileOcrStatusView,
@@ -57,6 +59,9 @@ async def upload_file(
     locale: Annotated[LocaleCode, Form()] = "en",
     purpose: Annotated[FilePurpose, Form()] = "primary_pdf",
     sort_order: Annotated[int, Form(ge=0, le=100_000)] = 0,
+    start_page: Annotated[int | None, Form(ge=1)] = None,
+    end_page: Annotated[int | None, Form(ge=1)] = None,
+    label: Annotated[str | None, Form(max_length=160)] = None,
 ) -> FileSummary:
     try:
         return await service.upload_pdf(
@@ -67,10 +72,58 @@ async def upload_file(
             locale=locale,
             purpose=purpose,
             sort_order=sort_order,
+            start_page=start_page,
+            end_page=end_page,
+            label=label,
             chunks=_upload_chunks(file),
         )
     finally:
         await file.close()
+
+
+@router.post(
+    "/admin/content/{content_id}/files/link",
+    response_model=FileSummary,
+    status_code=status.HTTP_201_CREATED,
+)
+async def link_existing_file(
+    content_id: UUID,
+    request: ContentFileLinkCreate,
+    _principal: Annotated[Principal, Depends(require_admin)],
+    service: Annotated[FileService, Depends(get_file_service)],
+) -> FileSummary:
+    return await service.link_existing_pdf(
+        content_id=content_id,
+        file_id=request.file_id,
+        locale=request.locale,
+        purpose=request.purpose,
+        sort_order=request.sort_order,
+        start_page=request.start_page,
+        end_page=request.end_page,
+        label=request.label,
+    )
+
+
+@router.patch("/admin/content/{content_id}/files/{association_id}", response_model=FileSummary)
+async def update_file_association(
+    content_id: UUID,
+    association_id: UUID,
+    request: ContentFileUpdate,
+    _principal: Annotated[Principal, Depends(require_admin)],
+    service: Annotated[FileService, Depends(get_file_service)],
+) -> FileSummary:
+    return await service.update_association(
+        content_id=content_id,
+        association_id=association_id,
+        locale=request.locale,
+        purpose=request.purpose,
+        sort_order=request.sort_order,
+        start_page=request.start_page,
+        end_page=request.end_page,
+        clear_page_range=request.clear_page_range,
+        label=request.label,
+        clear_label=request.clear_label,
+    )
 
 
 @router.put("/admin/content/{content_id}/files/{association_id}", response_model=FileSummary)
@@ -80,6 +133,9 @@ async def replace_file(
     principal: Annotated[Principal, Depends(require_admin)],
     service: Annotated[FileService, Depends(get_file_service)],
     file: Annotated[UploadFile, File()],
+    start_page: Annotated[int | None, Form(ge=1)] = None,
+    end_page: Annotated[int | None, Form(ge=1)] = None,
+    label: Annotated[str | None, Form(max_length=160)] = None,
 ) -> FileSummary:
     try:
         return await service.replace_pdf(
@@ -88,6 +144,9 @@ async def replace_file(
             user_id=principal.user.id,
             filename=file.filename or "",
             content_type=file.content_type,
+            start_page=start_page,
+            end_page=end_page,
+            label=label,
             chunks=_upload_chunks(file),
         )
     finally:

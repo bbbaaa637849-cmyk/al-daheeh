@@ -126,6 +126,12 @@ class ContentFile(Base):
         CheckConstraint("locale IN ('en', 'ar')", name="locale_allowed"),
         CheckConstraint("purpose IN ('primary_pdf', 'attachment')", name="purpose_allowed"),
         CheckConstraint("sort_order >= 0", name="sort_order_nonnegative"),
+        CheckConstraint("start_page IS NULL OR start_page >= 1", name="start_page_positive"),
+        CheckConstraint("end_page IS NULL OR end_page >= 1", name="end_page_positive"),
+        CheckConstraint(
+            "start_page IS NULL OR end_page IS NULL OR end_page >= start_page",
+            name="page_range_valid",
+        ),
         UniqueConstraint(
             "content_id",
             "locale",
@@ -150,6 +156,9 @@ class ContentFile(Base):
     locale: Mapped[str] = mapped_column(String(2))
     purpose: Mapped[str] = mapped_column(String(24), server_default="primary_pdf")
     sort_order: Mapped[int] = mapped_column(Integer, server_default="0")
+    start_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    end_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    label: Mapped[str | None] = mapped_column(String(160), nullable=True)
 
 
 class Favorite(Base):

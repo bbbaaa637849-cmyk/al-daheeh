@@ -19,7 +19,7 @@ from app.modules.assessments.models import (
 )
 from app.modules.assessments.quiz_schemas import QuizCreate
 from app.modules.assessments.repository import QuestionBundle, QuestionRepository
-from app.modules.catalog.models import Chapter, Subject
+from app.modules.catalog.models import Chapter, GradeLevel, Subject
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +65,12 @@ class QuizRepository:
         published_only: bool,
         subject_id: UUID | None = None,
         chapter_id: UUID | None = None,
+        assessment_kind: str | None = None,
+        term: str | None = None,
+        academic_year: str | None = None,
+        grade_level_id: UUID | None = None,
+        education_track: str | None = None,
+        stream: str | None = None,
         status: str | None = None,
         query: str | None = None,
         user_id: UUID | None = None,
@@ -95,6 +101,18 @@ class QuizRepository:
             statement = statement.where(Quiz.subject_id == subject_id)
         if chapter_id is not None:
             statement = statement.where(Quiz.chapter_id == chapter_id)
+        if assessment_kind is not None:
+            statement = statement.where(Quiz.assessment_kind == assessment_kind)
+        if term is not None:
+            statement = statement.where(Quiz.term == term)
+        if academic_year is not None:
+            statement = statement.where(Quiz.academic_year == academic_year)
+        if grade_level_id is not None:
+            statement = statement.where(Quiz.grade_level_id == grade_level_id)
+        if education_track is not None:
+            statement = statement.where(Quiz.education_track == education_track)
+        if stream is not None:
+            statement = statement.where(Quiz.stream == stream)
         if completed is not None and user_id is not None:
             submitted = exists(
                 select(QuizAttempt.id).where(
@@ -140,6 +158,40 @@ class QuizRepository:
         ).all()
         return {attempt.quiz_id: attempt for attempt in attempts}
 
+    async def submitted_attempt_counts(
+        self, user_id: UUID, quiz_ids: list[UUID]
+    ) -> dict[UUID, int]:
+        if not quiz_ids:
+            return {}
+        rows = (
+            await self._session.execute(
+                select(QuizAttempt.quiz_id, func.count(QuizAttempt.id))
+                .where(
+                    QuizAttempt.user_id == user_id,
+                    QuizAttempt.quiz_id.in_(quiz_ids),
+                    QuizAttempt.status == "submitted",
+                )
+                .group_by(QuizAttempt.quiz_id)
+            )
+        ).all()
+        return {quiz_id: int(count) for quiz_id, count in rows}
+
+    async def submitted_attempt_count(self, user_id: UUID, quiz_id: UUID) -> int:
+        count = await self._session.scalar(
+            select(func.count(QuizAttempt.id)).where(
+                QuizAttempt.user_id == user_id,
+                QuizAttempt.quiz_id == quiz_id,
+                QuizAttempt.status == "submitted",
+            )
+        )
+        return int(count or 0)
+
+    async def grade_level_exists(self, grade_level_id: UUID) -> bool:
+        found = await self._session.scalar(
+            select(GradeLevel.id).where(GradeLevel.id == grade_level_id)
+        )
+        return found is not None
+
     async def get_current(self, quiz_id: UUID, *, published_only: bool) -> QuizBundle | None:
         statement = select(Quiz).where(
             Quiz.id == quiz_id,
@@ -179,6 +231,12 @@ class QuizRepository:
             id=uuid4(),
             subject_id=request.subject_id,
             chapter_id=request.chapter_id,
+            assessment_kind=request.assessment_kind,
+            term=request.term,
+            academic_year=request.academic_year,
+            grade_level_id=request.grade_level_id,
+            education_track=request.education_track,
+            stream=request.stream,
             status=request.status,
             current_revision_id=None,
             created_by_user_id=created_by_user_id,
@@ -212,6 +270,12 @@ class QuizRepository:
         )
         quiz.subject_id = request.subject_id
         quiz.chapter_id = request.chapter_id
+        quiz.assessment_kind = request.assessment_kind
+        quiz.term = request.term
+        quiz.academic_year = request.academic_year
+        quiz.grade_level_id = request.grade_level_id
+        quiz.education_track = request.education_track
+        quiz.stream = request.stream
         quiz.status = request.status
         quiz.updated_at = datetime.now(UTC)
         revision = await self._append_revision(
@@ -399,6 +463,9 @@ class QuizRepository:
             randomize_options=request.randomize_options,
             passing_score_percentage=request.passing_score_percentage,
             starts_at=request.starts_at,
+            ends_at=request.ends_at,
+            max_attempts=request.max_attempts,
+            review_policy=request.review_policy,
             created_by_user_id=created_by_user_id,
             published_at=datetime.now(UTC) if request.status == "published" else None,
         )

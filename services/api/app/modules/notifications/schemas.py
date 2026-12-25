@@ -6,11 +6,18 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.catalog.schemas import (
+    AcademicStream,
+    EducationStage,
+    EducationTrack,
+    _clean_academic_year,
+)
+
 NotificationType = Literal[
     "study_reminder", "quiz_reminder", "new_content", "system", "admin_announcement"
 ]
 AdminNotificationType = Literal["quiz_reminder", "system", "admin_announcement"]
-Audience = Literal["all", "group"]
+Audience = Literal["all", "group", "segment"]
 
 
 class NotificationView(BaseModel):
@@ -86,11 +93,21 @@ class NotificationCampaignInput(BaseModel):
     type: AdminNotificationType
     audience: Audience
     group_id: UUID | None = None
-    title_en: str = Field(min_length=2, max_length=160)
-    title_ar: str | None = Field(default=None, min_length=2, max_length=160)
-    body_en: str = Field(min_length=2, max_length=2000)
-    body_ar: str | None = Field(default=None, min_length=2, max_length=2000)
+    target_education_track: EducationTrack | None = None
+    target_stage: EducationStage | None = None
+    target_grade_level_id: UUID | None = None
+    target_stream: AcademicStream | None = None
+    target_academic_year: str | None = None
+    title_en: str | None = Field(default=None, max_length=160)
+    title_ar: str | None = Field(default=None, max_length=160)
+    body_en: str | None = Field(default=None, max_length=2000)
+    body_ar: str | None = Field(default=None, max_length=2000)
     scheduled_at: AwareDatetime
+
+    @field_validator("target_academic_year")
+    @classmethod
+    def clean_target_academic_year(cls, value: str | None) -> str | None:
+        return _clean_academic_year(value)
 
     @field_validator("title_en", "title_ar", "body_en", "body_ar")
     @classmethod
@@ -98,14 +115,48 @@ class NotificationCampaignInput(BaseModel):
         if value is None:
             return None
         cleaned = value.strip()
+        if not cleaned:
+            return None
         if len(cleaned) < 2:
             raise ValueError("Notification text must contain at least two non-space characters.")
         return cleaned
 
     @model_validator(mode="after")
     def valid_target(self) -> Self:
-        if (self.audience == "group") != (self.group_id is not None):
-            raise ValueError("A selected group is required only for group targeting.")
+        has_segment = any(
+            value is not None
+            for value in (
+                self.target_education_track,
+                self.target_stage,
+                self.target_grade_level_id,
+                self.target_stream,
+                self.target_academic_year,
+            )
+        )
+        if self.audience == "all":
+            if self.group_id is not None or has_segment:
+                raise ValueError(
+                    "All-students targeting must not specify a group or academic segment."
+                )
+        elif self.audience == "group":
+            if self.group_id is None or has_segment:
+                raise ValueError(
+                    "Group targeting requires a group and must not specify an academic segment."
+                )
+        elif self.audience == "segment":
+            if self.group_id is not None or not has_segment:
+                raise ValueError(
+                    "Academic segment targeting requires at least one academic filter "
+                    "and must not specify a manual group."
+                )
+        if (self.title_en is None) != (self.body_en is None):
+            raise ValueError("English notification title and body must both be provided together.")
+        if (self.title_ar is None) != (self.body_ar is None):
+            raise ValueError("Arabic notification title and body must both be provided together.")
+        if self.title_en is None and self.title_ar is None:
+            raise ValueError(
+                "At least one complete language (Arabic or English) title and body is required."
+            )
         return self
 
 
@@ -116,6 +167,11 @@ class NotificationCampaignView(BaseModel):
     type: str
     audience: Audience
     group_id: UUID | None
+    target_education_track: EducationTrack | None = None
+    target_stage: EducationStage | None = None
+    target_grade_level_id: UUID | None = None
+    target_stream: AcademicStream | None = None
+    target_academic_year: str | None = None
     title_en: str
     title_ar: str | None
     body_en: str

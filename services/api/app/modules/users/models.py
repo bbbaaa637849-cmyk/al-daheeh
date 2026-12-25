@@ -41,8 +41,24 @@ class User(Base):
             "AND avatar_updated_at IS NOT NULL)",
             name="avatar_metadata_complete",
         ),
+        CheckConstraint(
+            "education_track IS NULL OR education_track IN "
+            "('general', 'languages', 'azhar', 'technical')",
+            name="education_track_allowed",
+        ),
+        CheckConstraint(
+            "stage IS NULL OR stage IN ('primary', 'preparatory', 'secondary')",
+            name="stage_allowed",
+        ),
+        CheckConstraint(
+            "stream IS NULL OR stream IN "
+            "('none', 'scientific', 'literary', 'sci_science', 'sci_math')",
+            name="stream_allowed",
+        ),
         UniqueConstraint("email", name="uq_users_email"),
         Index("ix_users_email", "email"),
+        Index("ix_users_academic_scope", "grade_level_id", "education_track", "stream"),
+        Index("ix_users_stage", "stage"),
     )
 
     id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), primary_key=True)
@@ -59,6 +75,15 @@ class User(Base):
     avatar_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    education_track: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    stage: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    grade_level_id: Mapped[UUID | None] = mapped_column(
+        PostgreSQLUUID(as_uuid=True),
+        ForeignKey("grade_levels.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    stream: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    academic_year: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

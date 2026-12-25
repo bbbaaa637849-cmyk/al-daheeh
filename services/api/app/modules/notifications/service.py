@@ -155,14 +155,27 @@ class NotificationService:
             raise InvalidRequestError(
                 code="invalid_group", detail="The target group does not exist."
             )
+        if (
+            payload.target_grade_level_id is not None
+            and not await self._repository.grade_level_exists(payload.target_grade_level_id)
+        ):
+            raise InvalidRequestError(
+                code="invalid_grade_level",
+                detail="The target grade level does not exist.",
+            )
         campaign = NotificationCampaign(
             id=uuid4(),
             type=payload.type,
             audience=payload.audience,
             group_id=payload.group_id,
-            title_en=payload.title_en,
+            target_education_track=payload.target_education_track,
+            target_stage=payload.target_stage,
+            target_grade_level_id=payload.target_grade_level_id,
+            target_stream=payload.target_stream,
+            target_academic_year=payload.target_academic_year,
+            title_en=payload.title_en or payload.title_ar or "",
             title_ar=payload.title_ar,
-            body_en=payload.body_en,
+            body_en=payload.body_en or payload.body_ar or "",
             body_ar=payload.body_ar,
             scheduled_at=schedule,
             created_by=actor_id,
@@ -209,6 +222,12 @@ async def queue_publication_notification(
     title_ar: str | None,
     body_en: str,
     body_ar: str | None,
+    audience: str = "all",
+    target_education_track: str | None = None,
+    target_stage: str | None = None,
+    target_grade_level_id: UUID | None = None,
+    target_stream: str | None = None,
+    target_academic_year: str | None = None,
 ) -> None:
     """Transaction-bound internal delivery; a push adapter can consume the inbox later."""
     await NotificationRepository(session).queue_publication(
@@ -219,4 +238,10 @@ async def queue_publication_notification(
         body_en=body_en,
         body_ar=body_ar,
         now=datetime.now(UTC),
+        audience=audience,
+        target_education_track=target_education_track,
+        target_stage=target_stage,
+        target_grade_level_id=target_grade_level_id,
+        target_stream=target_stream,
+        target_academic_year=target_academic_year,
     )

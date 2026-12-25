@@ -9,8 +9,82 @@ final class ApiAdminContentRepository implements AdminContentRepository {
   final ApiClient _client;
 
   @override
-  Future<AdminNamedItemPage> subjects() =>
-      _allNamed((cursor) => _client.listAdminSubjects(cursor: cursor));
+  Future<AdminGradeLevelPageDto> gradeLevels({
+    String? stage,
+    String? query,
+    String? status,
+    String? cursor,
+    int limit = 100,
+  }) => _client.listAdminGradeLevels(
+    stage: stage,
+    query: query,
+    status: status,
+    cursor: cursor,
+    limit: limit,
+  );
+
+  @override
+  Future<AdminGradeLevelDto> createGradeLevel({
+    required String code,
+    required String stage,
+    required int gradeNumber,
+    required String nameEn,
+    required String nameAr,
+    required String status,
+    required int sortOrder,
+  }) => _client.createAdminGradeLevel(
+    code: code,
+    stage: stage,
+    gradeNumber: gradeNumber,
+    nameEn: nameEn,
+    nameAr: nameAr,
+    status: status,
+    sortOrder: sortOrder,
+  );
+
+  @override
+  Future<AdminGradeLevelDto> updateGradeLevel(
+    String id, {
+    String? code,
+    String? stage,
+    int? gradeNumber,
+    String? nameEn,
+    String? nameAr,
+    String? status,
+    int? sortOrder,
+  }) => _client.updateAdminGradeLevel(
+    id,
+    code: code,
+    stage: stage,
+    gradeNumber: gradeNumber,
+    nameEn: nameEn,
+    nameAr: nameAr,
+    status: status,
+    sortOrder: sortOrder,
+  );
+
+  @override
+  Future<void> deleteGradeLevel(String id) => _client.deleteAdminGradeLevel(id);
+
+  @override
+  Future<AdminNamedItemPage> subjects({
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
+  }) => _allNamed(
+    (cursor) => _client.listAdminSubjects(
+      stage: stage,
+      gradeLevelId: gradeLevelId,
+      educationTrack: educationTrack,
+      stream: stream,
+      term: term,
+      academicYear: academicYear,
+      cursor: cursor,
+    ),
+  );
 
   @override
   Future<AdminNamedItemPage> categories() =>
@@ -21,10 +95,18 @@ final class ApiAdminContentRepository implements AdminContentRepository {
       _allNamed((cursor) => _client.listAdminChapters(cursor: cursor));
 
   @override
-  Future<AdminContentPage> content({String? query, String? kind}) {
+  Future<AdminContentPage> content({
+    String? query,
+    String? kind,
+    String? resourceType,
+  }) {
     return _allContent(
-      (cursor) =>
-          _client.listAdminContent(query: query, kind: kind, cursor: cursor),
+      (cursor) => _client.listAdminContent(
+        query: query,
+        kind: kind,
+        resourceType: resourceType,
+        cursor: cursor,
+      ),
     );
   }
 
@@ -34,12 +116,24 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     String? query,
     String? status,
     String? subjectId,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
     String? cursor,
     int limit = 25,
   }) => switch (resource) {
     'subjects' => _client.listAdminSubjects(
       query: query,
       status: status,
+      stage: stage,
+      gradeLevelId: gradeLevelId,
+      educationTrack: educationTrack,
+      stream: stream,
+      term: term,
+      academicYear: academicYear,
       cursor: cursor,
       limit: limit,
     ),
@@ -53,6 +147,7 @@ final class ApiAdminContentRepository implements AdminContentRepository {
       query: query,
       status: status,
       subjectId: subjectId,
+      term: term,
       cursor: cursor,
       limit: limit,
     ),
@@ -62,15 +157,33 @@ final class ApiAdminContentRepository implements AdminContentRepository {
   Future<AdminContentPage> contentPage({
     String? query,
     String? kind,
+    String? resourceType,
     String? status,
     String? subjectId,
+    String? chapterId,
+    String? categoryId,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
     String? cursor,
     int limit = 25,
   }) => _client.listAdminContent(
     query: query,
     kind: kind,
+    resourceType: resourceType,
     status: status,
     subjectId: subjectId,
+    chapterId: chapterId,
+    categoryId: categoryId,
+    stage: stage,
+    gradeLevelId: gradeLevelId,
+    educationTrack: educationTrack,
+    stream: stream,
+    term: term,
+    academicYear: academicYear,
     cursor: cursor,
     limit: limit,
   );
@@ -114,12 +227,15 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     required List<NamedTranslationInput> translations,
     required String status,
     required int sortOrder,
+    List<SubjectAcademicMappingInput>? academicMappings,
+    String? term,
   }) {
     return switch (resource) {
       'subjects' => _client.createAdminSubject(
         translations: translations,
         status: status,
         sortOrder: sortOrder,
+        academicMappings: academicMappings,
       ),
       'categories' => _client.createAdminCategory(
         translations: translations,
@@ -131,6 +247,7 @@ final class ApiAdminContentRepository implements AdminContentRepository {
         translations: translations,
         status: status,
         sortOrder: sortOrder,
+        term: term,
       ),
     };
   }
@@ -143,6 +260,9 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     required List<NamedTranslationInput> translations,
     required String status,
     required int sortOrder,
+    List<SubjectAcademicMappingInput>? academicMappings,
+    String? term,
+    bool clearTerm = false,
   }) {
     return _client.updateAdminNamedItem(
       resource: resource,
@@ -151,6 +271,9 @@ final class ApiAdminContentRepository implements AdminContentRepository {
       translations: translations,
       status: status,
       sortOrder: sortOrder,
+      academicMappings: academicMappings,
+      term: term,
+      clearTerm: clearTerm,
     );
   }
 
@@ -165,6 +288,10 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     required String subjectId,
     String? chapterId,
     String? categoryId,
+    String? resourceType,
+    String? term,
+    String? academicYear,
+    String? authorOrSource,
     required List<ContentTranslationInput> translations,
     required String status,
     required int sortOrder,
@@ -174,6 +301,10 @@ final class ApiAdminContentRepository implements AdminContentRepository {
       subjectId: subjectId,
       chapterId: chapterId,
       categoryId: categoryId,
+      resourceType: resourceType,
+      term: term,
+      academicYear: academicYear,
+      authorOrSource: authorOrSource,
       translations: translations,
       status: status,
       sortOrder: sortOrder,
@@ -186,10 +317,16 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     required String subjectId,
     String? chapterId,
     String? categoryId,
+    String? resourceType,
+    String? term,
+    String? academicYear,
+    String? authorOrSource,
     required List<ContentTranslationInput> translations,
     required String status,
     required int sortOrder,
   }) {
+    final normalizedYear = academicYear?.trim();
+    final normalizedAuthor = authorOrSource?.trim();
     return _client.updateAdminContent(
       id: existing.id,
       subjectId: subjectId,
@@ -197,6 +334,22 @@ final class ApiAdminContentRepository implements AdminContentRepository {
       clearChapter: chapterId == null && existing.chapterId != null,
       categoryId: categoryId,
       clearCategory: categoryId == null && existing.categoryId != null,
+      resourceType: resourceType,
+      clearResourceType: resourceType == null && existing.resourceType != null,
+      term: term,
+      clearTerm: term == null && existing.term != null,
+      academicYear: normalizedYear == null || normalizedYear.isEmpty
+          ? null
+          : normalizedYear,
+      clearAcademicYear:
+          (normalizedYear == null || normalizedYear.isEmpty) &&
+          existing.academicYear != null,
+      authorOrSource: normalizedAuthor == null || normalizedAuthor.isEmpty
+          ? null
+          : normalizedAuthor,
+      clearAuthorOrSource:
+          (normalizedAuthor == null || normalizedAuthor.isEmpty) &&
+          existing.authorOrSource != null,
       translations: translations,
       status: status,
       sortOrder: sortOrder,
@@ -212,12 +365,22 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     required String filename,
     required Uint8List bytes,
     required String locale,
+    String purpose = 'primary_pdf',
+    int sortOrder = 0,
+    int? startPage,
+    int? endPage,
+    String? label,
   }) {
     return _client.uploadContentPdf(
       contentId: contentId,
       filename: filename,
       bytes: bytes,
       locale: locale,
+      purpose: purpose,
+      sortOrder: sortOrder,
+      startPage: startPage,
+      endPage: endPage,
+      label: label,
     );
   }
 
@@ -227,12 +390,68 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     required String associationId,
     required String filename,
     required Uint8List bytes,
+    int? startPage,
+    int? endPage,
+    String? label,
   }) {
     return _client.replaceContentPdf(
       contentId: contentId,
       associationId: associationId,
       filename: filename,
       bytes: bytes,
+      startPage: startPage,
+      endPage: endPage,
+      label: label,
+    );
+  }
+
+  @override
+  Future<ContentDocument> linkExistingPdf({
+    required String contentId,
+    required String fileId,
+    required String locale,
+    String purpose = 'primary_pdf',
+    int sortOrder = 0,
+    int? startPage,
+    int? endPage,
+    String? label,
+  }) {
+    return _client.linkExistingContentPdf(
+      contentId: contentId,
+      fileId: fileId,
+      locale: locale,
+      purpose: purpose,
+      sortOrder: sortOrder,
+      startPage: startPage,
+      endPage: endPage,
+      label: label,
+    );
+  }
+
+  @override
+  Future<ContentDocument> updatePdfAssociation({
+    required String contentId,
+    required String associationId,
+    String? locale,
+    String? purpose,
+    int? sortOrder,
+    int? startPage,
+    int? endPage,
+    bool clearPageRange = false,
+    String? label,
+    bool clearLabel = false,
+  }) {
+    return _client.updateContentPdfAssociation(
+      contentId: contentId,
+      associationId: associationId,
+      locale: locale,
+      purpose: purpose,
+      sortOrder: sortOrder,
+      startPage: startPage,
+      endPage: endPage,
+      clearPageRange: clearPageRange,
+      label: label,
+      clearLabel: clearLabel,
     );
   }
 

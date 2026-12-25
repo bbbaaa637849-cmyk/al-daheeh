@@ -1,6 +1,8 @@
 import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:student_admin/core/academic_structure.dart';
+import 'package:student_admin/features/content/presentation/admin_content_controller.dart';
 import 'package:student_admin/features/notifications/data/api_admin_notification_repository.dart';
 import 'package:student_admin/features/notifications/domain/admin_notification_repository.dart';
 import 'package:student_admin/l10n/generated/app_localizations.dart';
@@ -22,15 +24,32 @@ final class _AdminNotificationsScreenState
   String? _error;
   final _campaigns = <NotificationCampaignDto>[];
   final _groups = <NotificationGroupDto>[];
+  List<AdminGradeLevelDto> _grades = const [];
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => _load(reset: true));
+    Future.microtask(() {
+      _load(reset: true);
+      _loadGrades();
+    });
   }
 
   AdminNotificationRepository get _repository =>
       ref.read(adminNotificationRepositoryProvider);
+
+  Future<void> _loadGrades() async {
+    try {
+      final page = await ref
+          .read(adminContentRepositoryProvider)
+          .gradeLevels();
+      if (mounted) {
+        setState(() => _grades = page.items);
+      }
+    } on Object {
+      // Grade levels are optional metadata for segment targeting labels.
+    }
+  }
 
   Future<void> _load({bool reset = false}) async {
     if (_loading) return;
@@ -94,11 +113,17 @@ final class _AdminNotificationsScreenState
           groups.addAll(page.items);
           if (groups.length >= page.total || groups.length >= 10000) break;
         }
+        if (_grades.isEmpty) {
+          await _loadGrades();
+        }
         if (!mounted) return;
         final changed = await showDialog<bool>(
           context: context,
-          builder: (_) =>
-              _CampaignEditor(repository: _repository, groups: groups),
+          builder: (_) => _CampaignEditor(
+            repository: _repository,
+            groups: groups,
+            grades: _grades,
+          ),
         );
         if (changed == true) _load(reset: true);
       } on Object {
@@ -139,9 +164,22 @@ final class _AdminNotificationsScreenState
     }
   }
 
+  String _audienceSummary(
+    AppLocalizations l,
+    NotificationCampaignDto item,
+    String languageCode,
+  ) {
+    if (item.audience == 'all') return l.notificationsAllStudents;
+    if (item.audience == 'segment') {
+      return formatNotificationSegmentSummary(l, item, _grades, languageCode);
+    }
+    return l.notificationsGroups;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     final count = _tab == 0 ? _campaigns.length : _groups.length;
     return Scaffold(
       body: ListView(
@@ -206,10 +244,17 @@ final class _AdminNotificationsScreenState
               Card(
                 child: ListTile(
                   key: Key('campaign-${item.id}'),
-                  leading: const Icon(Icons.notifications_outlined),
-                  title: Text(item.titleEn),
+                  leading: Icon(
+                    item.audience == 'segment'
+                        ? Icons.school_outlined
+                        : Icons.notifications_outlined,
+                  ),
+                  title: Text(preferredCampaignTitle(item, languageCode)),
                   subtitle: Text(
-                    '${item.bodyEn}\n${item.audience == 'all' ? l.notificationsAllStudents : l.notificationsGroups} • ${MaterialLocalizations.of(context).formatMediumDate(item.scheduledAt.toLocal())} ${TimeOfDay.fromDateTime(item.scheduledAt.toLocal()).format(context)}',
+                    '${preferredCampaignBody(item, languageCode)}\n'
+                    '${_audienceSummary(l, item, languageCode)} • '
+                    '${MaterialLocalizations.of(context).formatMediumDate(item.scheduledAt.toLocal())} '
+                    '${TimeOfDay.fromDateTime(item.scheduledAt.toLocal()).format(context)}',
                   ),
                   isThreeLine: true,
                   trailing: item.cancelledAt != null
@@ -417,9 +462,14 @@ final class _GroupEditorState extends State<_GroupEditor> {
 }
 
 final class _CampaignEditor extends StatefulWidget {
-  const _CampaignEditor({required this.repository, required this.groups});
+  const _CampaignEditor({
+    required this.repository,
+    required this.groups,
+    required this.grades,
+  });
   final AdminNotificationRepository repository;
   final List<NotificationGroupDto> groups;
+  final List<AdminGradeLevelDto> grades;
   @override
   State<_CampaignEditor> createState() => _CampaignEditorState();
 }
@@ -429,16 +479,27 @@ final class _CampaignEditorState extends State<_CampaignEditor> {
   final _titleAr = TextEditingController();
   final _bodyEn = TextEditingController();
   final _bodyAr = TextEditingController();
+  final _targetAcademicYear = TextEditingController();
   var _type = 'admin_announcement';
   var _audience = 'all';
   String? _groupId;
+  String? _targetEducationTrack;
+  String? _targetStage;
+  String? _targetGradeLevelId;
+  String? _targetStream;
   var _schedule = DateTime.now().add(const Duration(minutes: 1));
   var _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final controller in [_titleEn, _titleAr, _bodyEn, _bodyAr]) {
+    for (final controller in [
+      _titleEn,
+      _titleAr,
+      _bodyEn,
+      _bodyAr,
+      _targetAcademicYear,
+    ]) {
       controller.dispose();
     }
     super.dispose();
@@ -470,22 +531,62 @@ final class _CampaignEditorState extends State<_CampaignEditor> {
 
   Future<void> _save() async {
     final l = AppLocalizations.of(context);
-    if (_titleEn.text.trim().length < 2 ||
-        _bodyEn.text.trim().length < 2 ||
+    final titleEn = _titleEn.text.trim();
+    final bodyEn = _bodyEn.text.trim();
+    final titleAr = _titleAr.text.trim();
+    final bodyAr = _bodyAr.text.trim();
+    final hasEn = titleEn.isNotEmpty || bodyEn.isNotEmpty;
+    final validEn = titleEn.length >= 2 && bodyEn.length >= 2;
+    final hasAr = titleAr.isNotEmpty || bodyAr.isNotEmpty;
+    final validAr = titleAr.length >= 2 && bodyAr.length >= 2;
+    if ((hasEn && !validEn) ||
+        (hasAr && !validAr) ||
+        (!validEn && !validAr) ||
         (_audience == 'group' && _groupId == null)) {
       setState(() => _error = l.notificationsRequired);
       return;
     }
-    setState(() => _busy = true);
+    final normalizedAcademicYear = normalizeAcademicYear(
+      _targetAcademicYear.text,
+    );
+    if (_audience == 'segment') {
+      if (!isValidAcademicYear(_targetAcademicYear.text)) {
+        setState(() => _error = l.invalidAcademicYear);
+        return;
+      }
+      final hasSegment =
+          _targetEducationTrack != null ||
+          _targetStage != null ||
+          _targetGradeLevelId != null ||
+          _targetStream != null ||
+          normalizedAcademicYear != null;
+      if (!hasSegment) {
+        setState(() => _error = l.notificationsSegmentRequired);
+        return;
+      }
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await widget.repository.createCampaign(
         type: _type,
         audience: _audience,
         groupId: _audience == 'group' ? _groupId : null,
-        titleEn: _titleEn.text.trim(),
-        titleAr: _titleAr.text.trim().isEmpty ? null : _titleAr.text.trim(),
-        bodyEn: _bodyEn.text.trim(),
-        bodyAr: _bodyAr.text.trim().isEmpty ? null : _bodyAr.text.trim(),
+        targetEducationTrack: _audience == 'segment'
+            ? _targetEducationTrack
+            : null,
+        targetStage: _audience == 'segment' ? _targetStage : null,
+        targetGradeLevelId: _audience == 'segment' ? _targetGradeLevelId : null,
+        targetStream: _audience == 'segment' ? _targetStream : null,
+        targetAcademicYear: _audience == 'segment'
+            ? normalizedAcademicYear
+            : null,
+        titleEn: titleEn.isEmpty ? null : titleEn,
+        titleAr: titleAr.isEmpty ? null : titleAr,
+        bodyEn: bodyEn.isEmpty ? null : bodyEn,
+        bodyAr: bodyAr.isEmpty ? null : bodyAr,
         scheduledAt: _schedule,
       );
       if (mounted) Navigator.pop(context, true);
@@ -499,11 +600,18 @@ final class _CampaignEditorState extends State<_CampaignEditor> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final filteredGrades = widget.grades
+        .where((g) => _targetStage == null || g.stage == _targetStage)
+        .toList(growable: false);
+    final validGradeId = filteredGrades.any((g) => g.id == _targetGradeLevelId)
+        ? _targetGradeLevelId
+        : null;
     return AlertDialog(
       title: Text(l.notificationsNewAnnouncement),
       content: SizedBox(
-        width: 500,
-        height: 520,
+        width: 520,
+        height: 560,
         child: ListView(
           children: [
             DropdownButtonFormField<String>(
@@ -537,6 +645,10 @@ final class _CampaignEditorState extends State<_CampaignEditor> {
                   value: 'group',
                   child: Text(l.notificationsGroups),
                 ),
+                DropdownMenuItem(
+                  value: 'segment',
+                  child: Text(l.notificationsSegmentAudience),
+                ),
               ],
               onChanged: (value) => setState(() => _audience = value!),
             ),
@@ -554,6 +666,96 @@ final class _CampaignEditorState extends State<_CampaignEditor> {
                     .toList(),
                 onChanged: (value) => setState(() => _groupId = value),
               ),
+            if (_audience == 'segment') ...[
+              const SizedBox(height: 8),
+              Text(
+                l.notificationsSegmentHint,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              DropdownButtonFormField<String?>(
+                initialValue: _targetEducationTrack,
+                decoration: InputDecoration(labelText: l.educationTrack),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.allTracks)),
+                  for (final track in kEgyptianTracks)
+                    DropdownMenuItem(
+                      value: track,
+                      child: Text(trackLabel(l, track)),
+                    ),
+                ],
+                onChanged: (value) =>
+                    setState(() => _targetEducationTrack = value),
+              ),
+              DropdownButtonFormField<String?>(
+                initialValue: _targetStage,
+                decoration: InputDecoration(labelText: l.stage),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.allStages)),
+                  for (final stage in kEgyptianStages)
+                    DropdownMenuItem(
+                      value: stage,
+                      child: Text(stageLabel(l, stage)),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  _targetStage = value;
+                  if (_targetGradeLevelId != null) {
+                    final stillValid = widget.grades.any(
+                      (g) =>
+                          g.id == _targetGradeLevelId &&
+                          (value == null || g.stage == value),
+                    );
+                    if (!stillValid) _targetGradeLevelId = null;
+                  }
+                }),
+              ),
+              DropdownButtonFormField<String?>(
+                key: ValueKey('notif-grade-$_targetStage-$validGradeId'),
+                initialValue: validGradeId,
+                decoration: InputDecoration(labelText: l.gradeLevel),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.allGrades)),
+                  for (final grade in filteredGrades)
+                    DropdownMenuItem(
+                      value: grade.id,
+                      child: Text(gradeLevelLabel(grade, languageCode)),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  _targetGradeLevelId = value;
+                  if (value != null && _targetStage == null) {
+                    for (final grade in widget.grades) {
+                      if (grade.id == value) {
+                        _targetStage = grade.stage;
+                        break;
+                      }
+                    }
+                  }
+                }),
+              ),
+              DropdownButtonFormField<String?>(
+                initialValue: _targetStream,
+                decoration: InputDecoration(labelText: l.stream),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.allStreams)),
+                  for (final stream in kEgyptianStreams)
+                    DropdownMenuItem(
+                      value: stream,
+                      child: Text(streamLabel(l, stream)),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _targetStream = value),
+              ),
+              TextField(
+                controller: _targetAcademicYear,
+                decoration: InputDecoration(
+                  labelText: l.academicYear,
+                  hintText: l.academicYearHint,
+                ),
+              ),
+            ],
             TextField(
               controller: _titleEn,
               decoration: InputDecoration(labelText: l.notificationsTitleEn),

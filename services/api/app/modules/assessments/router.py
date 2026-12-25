@@ -2,9 +2,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import StreamingResponse
 
 from app.api.dependencies import get_current_principal, get_question_service
 from app.modules.assessments.schemas import (
+    CognitiveLevel,
     LocaleCode,
     QuestionDifficulty,
     QuestionPage,
@@ -12,6 +14,7 @@ from app.modules.assessments.schemas import (
     QuestionSubmissionResult,
     QuestionType,
     QuestionView,
+    TermCode,
 )
 from app.modules.assessments.service import QuestionService
 from app.modules.auth.entities import Principal
@@ -30,8 +33,12 @@ async def list_questions(
     subject_id: UUID | None = None,
     chapter_id: UUID | None = None,
     lesson_id: UUID | None = None,
+    group_id: UUID | None = None,
     difficulty: QuestionDifficulty | None = None,
     question_type: QuestionType | None = None,
+    cognitive_level: CognitiveLevel | None = None,
+    term: TermCode | None = None,
+    exam_year: Annotated[int | None, Query(ge=1950, le=2100)] = None,
     cursor: Annotated[str | None, Query(max_length=100)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> QuestionPage:
@@ -42,8 +49,35 @@ async def list_questions(
         subject_id=subject_id,
         chapter_id=chapter_id,
         lesson_id=lesson_id,
+        group_id=group_id,
         difficulty=difficulty,
         question_type=question_type,
+        cognitive_level=cognitive_level,
+        term=term,
+        exam_year=exam_year,
+    )
+
+
+@router.get("/media/{media_id}/content")
+async def download_question_media(
+    media_id: UUID,
+    principal: PrincipalDependency,
+    service: QuestionServiceDependency,
+) -> StreamingResponse:
+    download = await service.prepare_media_download(
+        media_id,
+        user_id=principal.user.id,
+        is_admin="admin" in principal.user.roles,
+    )
+    return StreamingResponse(
+        service.stream_media(download),
+        media_type=download.mime_type,
+        headers={
+            "Content-Length": str(download.size_bytes),
+            "Cache-Control": "private, max-age=3600",
+            "ETag": f'"{download.sha256}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

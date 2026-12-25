@@ -845,7 +845,13 @@ final class _AdminOperationsFake implements AdminOperationsRepository {
   String? importedQuestionContent;
 
   @override
-  Future<AdminDashboardDto> dashboard() async => AdminDashboardDto(
+  Future<AdminDashboardDto> dashboard({
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+  }) async => AdminDashboardDto(
     generatedAt: DateTime.utc(2026),
     activeWindowStart: DateTime.utc(2025, 12),
     inventory: const AdminInventoryDto(
@@ -862,6 +868,13 @@ final class _AdminOperationsFake implements AdminOperationsRepository {
     ),
     dailyActivity: dailyActivity,
     recentActivity: const [],
+    appliedFilters: AdminDashboardAppliedFiltersDto(
+      stage: stage,
+      gradeLevelId: gradeLevelId,
+      educationTrack: educationTrack,
+      stream: stream,
+      term: term,
+    ),
   );
 
   @override
@@ -869,6 +882,11 @@ final class _AdminOperationsFake implements AdminOperationsRepository {
     String? role,
     String? status,
     String? query,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? academicYear,
     String? cursor,
     int limit = 25,
   }) async =>
@@ -895,7 +913,16 @@ final class _AdminOperationsFake implements AdminOperationsRepository {
   Future<AdminQuestionPageDto> questions({
     String? query,
     String? subjectId,
+    String? gradeLevelId,
+    String? chapterId,
+    String? lessonId,
+    String? groupId,
     String? difficulty,
+    String? questionType,
+    String? cognitiveLevel,
+    String? term,
+    int? examYear,
+    String? sourceTag,
     String? status,
     String? cursor,
     int limit = 25,
@@ -914,22 +941,96 @@ final class _AdminOperationsFake implements AdminOperationsRepository {
     String? query,
     String? subjectId,
     String? chapterId,
+    String? assessmentKind,
+    String? term,
+    String? academicYear,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
     String? status,
     String? cursor,
     int limit = 25,
   }) async => AdminQuizPageDto(items: quizItems, nextCursor: null);
 
   @override
+  Future<QuizBlueprintResponseDto> generateQuizBlueprint(
+    QuizBlueprintRequestDto request,
+  ) async => QuizBlueprintResponseDto(
+    questionIds: questionItems.map((item) => item.id).toList(growable: false),
+    totalQuestions: questionItems.length,
+    totalMarks: questionItems.fold<double>(
+      0,
+      (sum, item) => sum + item.marks,
+    ),
+    difficultyCounts: const {},
+    cognitiveLevelCounts: const {},
+    questionTypeCounts: const {},
+    passageGroupCount: 0,
+    shortfalls: const [],
+  );
+
+  @override
   Future<QuestionImportResultDto> importQuestions({
     required String format,
     required String locale,
     required String content,
+    String? defaultSubjectId,
+    String? defaultChapterId,
+    String? defaultLessonId,
+    String? defaultGroupId,
+    String? defaultTerm,
+    String? defaultStatus,
   }) async {
     importedQuestionFormat = format;
     importedQuestionLocale = locale;
     importedQuestionContent = content;
     return const QuestionImportResultDto(createdCount: 0, questions: []);
   }
+
+  @override
+  Future<AdminQuestionGroupPageDto> questionGroups({
+    String? subjectId,
+    String? chapterId,
+    String? lessonId,
+    String? status,
+    String? query,
+    String? cursor,
+    int limit = 100,
+  }) async => const AdminQuestionGroupPageDto(items: [], nextCursor: null);
+
+  @override
+  Future<AssessmentMediaDto> uploadQuestionMedia({
+    required String fileName,
+    required List<int> bytes,
+    required String contentType,
+  }) async => AssessmentMediaDto(
+    id: 'media-1',
+    originalFilename: 'diagram.png',
+    mimeType: 'image/png',
+    sizeBytes: 128,
+    width: 100,
+    height: 100,
+    url: '/v1/questions/media/media-1/content',
+    createdAt: DateTime.utc(2026, 9, 5),
+  );
+
+  @override
+  Future<List<int>> downloadQuestionMedia(String mediaId) async => const [];
+
+  @override
+  Future<AdminQuestionGroupDto> createQuestionGroup(
+    QuestionGroupMutationInputDto input,
+  ) => throw UnsupportedError('Not used by this widget test');
+
+  @override
+  Future<AdminQuestionGroupDto> updateQuestionGroup(
+    String id,
+    QuestionGroupMutationInputDto input,
+  ) => throw UnsupportedError('Not used by this widget test');
+
+  @override
+  Future<void> deleteQuestionGroup(String id) =>
+      throw UnsupportedError('Not used by this widget test');
 
   @override
   Future<AdminQuizDto> createQuiz(QuizMutationInputDto input) async {
@@ -1089,7 +1190,50 @@ final class _AdminContentFake implements AdminContentRepository {
   bool? lastForce;
 
   @override
-  Future<AdminNamedItemPage> subjects() async {
+  Future<AdminGradeLevelPageDto> gradeLevels({
+    String? stage,
+    String? query,
+    String? status,
+    String? cursor,
+    int limit = 100,
+  }) async => const AdminGradeLevelPageDto(items: [], nextCursor: null);
+
+  @override
+  Future<AdminGradeLevelDto> createGradeLevel({
+    required String code,
+    required String stage,
+    required int gradeNumber,
+    required String nameEn,
+    required String nameAr,
+    required String status,
+    required int sortOrder,
+  }) => throw UnsupportedError('Not used by this widget test');
+
+  @override
+  Future<AdminGradeLevelDto> updateGradeLevel(
+    String id, {
+    String? code,
+    String? stage,
+    int? gradeNumber,
+    String? nameEn,
+    String? nameAr,
+    String? status,
+    int? sortOrder,
+  }) => throw UnsupportedError('Not used by this widget test');
+
+  @override
+  Future<void> deleteGradeLevel(String id) =>
+      throw UnsupportedError('Not used by this widget test');
+
+  @override
+  Future<AdminNamedItemPage> subjects({
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
+  }) async {
     subjectsCalls++;
     if (failSubjects) throw StateError('database unavailable');
     return subjectsFuture ??
@@ -1109,8 +1253,11 @@ final class _AdminContentFake implements AdminContentRepository {
   }
 
   @override
-  Future<AdminContentPage> content({String? query, String? kind}) async =>
-      AdminContentPage(items: contentItems, nextCursor: null);
+  Future<AdminContentPage> content({
+    String? query,
+    String? kind,
+    String? resourceType,
+  }) async => AdminContentPage(items: contentItems, nextCursor: null);
 
   @override
   Future<AdminNamedItemPage> namedPage({
@@ -1118,6 +1265,12 @@ final class _AdminContentFake implements AdminContentRepository {
     String? query,
     String? status,
     String? subjectId,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
     String? cursor,
     int limit = 25,
   }) => switch (resource) {
@@ -1133,13 +1286,22 @@ final class _AdminContentFake implements AdminContentRepository {
   Future<AdminContentPage> contentPage({
     String? query,
     String? kind,
+    String? resourceType,
     String? status,
     String? subjectId,
+    String? chapterId,
+    String? categoryId,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
     String? cursor,
     int limit = 25,
   }) {
     contentPageCalls++;
-    return content(query: query, kind: kind);
+    return content(query: query, kind: kind, resourceType: resourceType);
   }
 
   @override
@@ -1149,6 +1311,8 @@ final class _AdminContentFake implements AdminContentRepository {
     required List<NamedTranslationInput> translations,
     required String status,
     required int sortOrder,
+    List<SubjectAcademicMappingInput>? academicMappings,
+    String? term,
   }) => throw UnsupportedError('Not used by this widget test');
 
   @override
@@ -1159,6 +1323,9 @@ final class _AdminContentFake implements AdminContentRepository {
     required List<NamedTranslationInput> translations,
     required String status,
     required int sortOrder,
+    List<SubjectAcademicMappingInput>? academicMappings,
+    String? term,
+    bool clearTerm = false,
   }) => throw UnsupportedError('Not used by this widget test');
 
   @override
@@ -1171,6 +1338,10 @@ final class _AdminContentFake implements AdminContentRepository {
     required String subjectId,
     String? chapterId,
     String? categoryId,
+    String? resourceType,
+    String? term,
+    String? academicYear,
+    String? authorOrSource,
     required List<ContentTranslationInput> translations,
     required String status,
     required int sortOrder,
@@ -1182,6 +1353,10 @@ final class _AdminContentFake implements AdminContentRepository {
     required String subjectId,
     String? chapterId,
     String? categoryId,
+    String? resourceType,
+    String? term,
+    String? academicYear,
+    String? authorOrSource,
     required List<ContentTranslationInput> translations,
     required String status,
     required int sortOrder,
@@ -1197,6 +1372,11 @@ final class _AdminContentFake implements AdminContentRepository {
     required String filename,
     required Uint8List bytes,
     required String locale,
+    String purpose = 'primary_pdf',
+    int sortOrder = 0,
+    int? startPage,
+    int? endPage,
+    String? label,
   }) => throw UnsupportedError('Not used by this widget test');
 
   @override
@@ -1205,6 +1385,35 @@ final class _AdminContentFake implements AdminContentRepository {
     required String associationId,
     required String filename,
     required Uint8List bytes,
+    int? startPage,
+    int? endPage,
+    String? label,
+  }) => throw UnsupportedError('Not used by this widget test');
+
+  @override
+  Future<ContentDocument> linkExistingPdf({
+    required String contentId,
+    required String fileId,
+    required String locale,
+    String purpose = 'primary_pdf',
+    int sortOrder = 0,
+    int? startPage,
+    int? endPage,
+    String? label,
+  }) => throw UnsupportedError('Not used by this widget test');
+
+  @override
+  Future<ContentDocument> updatePdfAssociation({
+    required String contentId,
+    required String associationId,
+    String? locale,
+    String? purpose,
+    int? sortOrder,
+    int? startPage,
+    int? endPage,
+    bool clearPageRange = false,
+    String? label,
+    bool clearLabel = false,
   }) => throw UnsupportedError('Not used by this widget test');
 
   @override

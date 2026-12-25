@@ -7,7 +7,16 @@ from uuid import UUID
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.users.entities import LocaleCode, RoleName, UserAccount, UserStatus
+from app.modules.catalog.models import GradeLevel
+from app.modules.users.entities import (
+    AcademicStream,
+    EducationStage,
+    EducationTrack,
+    LocaleCode,
+    RoleName,
+    UserAccount,
+    UserStatus,
+)
 from app.modules.users.models import ADMIN_ROLE_ID, PrivacyDeletionAudit, Role, User, UserRole
 
 
@@ -51,6 +60,12 @@ class UserRepository:
         )
         return int(value or 0)
 
+    async def get_grade_level_stage(self, grade_level_id: UUID) -> EducationStage | None:
+        stage = await self._session.scalar(
+            select(GradeLevel.stage).where(GradeLevel.id == grade_level_id)
+        )
+        return None if stage is None else cast(EducationStage, stage)
+
     async def list_admin(
         self,
         *,
@@ -59,6 +74,11 @@ class UserRepository:
         query: str | None,
         role_id: UUID | None,
         status: str | None,
+        stage: str | None = None,
+        grade_level_id: UUID | None = None,
+        education_track: str | None = None,
+        stream: str | None = None,
+        academic_year: str | None = None,
     ) -> list[UserAccount]:
         statement = select(User).order_by(User.id).limit(limit)
         if cursor is not None:
@@ -78,6 +98,16 @@ class UserRepository:
             )
         if status is not None:
             statement = statement.where(User.status == status)
+        if stage is not None:
+            statement = statement.where(User.stage == stage)
+        if grade_level_id is not None:
+            statement = statement.where(User.grade_level_id == grade_level_id)
+        if education_track is not None:
+            statement = statement.where(User.education_track == education_track)
+        if stream is not None:
+            statement = statement.where(User.stream == stream)
+        if academic_year is not None:
+            statement = statement.where(User.academic_year == academic_year)
         users = list((await self._session.scalars(statement)).all())
         if not users:
             return []
@@ -103,6 +133,11 @@ class UserRepository:
         preferred_ui_locale: str,
         preferred_content_locale: str,
         role_id: UUID,
+        education_track: str | None = None,
+        stage: str | None = None,
+        grade_level_id: UUID | None = None,
+        stream: str | None = None,
+        academic_year: str | None = None,
     ) -> UserAccount:
         user = User(
             id=user_id,
@@ -112,6 +147,11 @@ class UserRepository:
             status="active",
             preferred_ui_locale=preferred_ui_locale,
             preferred_content_locale=preferred_content_locale,
+            education_track=education_track,
+            stage=stage,
+            grade_level_id=grade_level_id,
+            stream=stream,
+            academic_year=academic_year,
         )
         self._session.add_all([user, UserRole(user_id=user_id, role_id=role_id)])
         await self._session.flush()
@@ -125,6 +165,12 @@ class UserRepository:
         display_name: str | None,
         status: str | None,
         role_id: UUID | None,
+        education_track: str | None = None,
+        stage: str | None = None,
+        grade_level_id: UUID | None = None,
+        stream: str | None = None,
+        academic_year: str | None = None,
+        clear_academic_profile: bool = False,
     ) -> UserAccount:
         user = (
             await self._session.scalars(select(User).where(User.id == user_id).with_for_update())
@@ -135,6 +181,23 @@ class UserRepository:
             user.display_name = display_name
         if status is not None:
             user.status = status
+        if clear_academic_profile:
+            user.education_track = None
+            user.stage = None
+            user.grade_level_id = None
+            user.stream = None
+            user.academic_year = None
+        else:
+            if education_track is not None:
+                user.education_track = education_track
+            if stage is not None:
+                user.stage = stage
+            if grade_level_id is not None:
+                user.grade_level_id = grade_level_id
+            if stream is not None:
+                user.stream = stream
+            if academic_year is not None:
+                user.academic_year = academic_year
         if role_id is not None:
             await self._session.execute(delete(UserRole).where(UserRole.user_id == user_id))
             self._session.add(UserRole(user_id=user_id, role_id=role_id))
@@ -203,6 +266,12 @@ class UserRepository:
         display_name: str | None,
         preferred_ui_locale: str | None,
         preferred_content_locale: str | None,
+        education_track: str | None = None,
+        stage: str | None = None,
+        grade_level_id: UUID | None = None,
+        stream: str | None = None,
+        academic_year: str | None = None,
+        clear_academic_profile: bool = False,
     ) -> UserAccount | None:
         user = await self._session.get(User, user_id)
         if user is None:
@@ -213,6 +282,23 @@ class UserRepository:
             user.preferred_ui_locale = preferred_ui_locale
         if preferred_content_locale is not None:
             user.preferred_content_locale = preferred_content_locale
+        if clear_academic_profile:
+            user.education_track = None
+            user.stage = None
+            user.grade_level_id = None
+            user.stream = None
+            user.academic_year = None
+        else:
+            if education_track is not None:
+                user.education_track = education_track
+            if stage is not None:
+                user.stage = stage
+            if grade_level_id is not None:
+                user.grade_level_id = grade_level_id
+            if stream is not None:
+                user.stream = stream
+            if academic_year is not None:
+                user.academic_year = academic_year
         user.updated_at = datetime.now(UTC)
         await self._session.flush()
         return await self._with_roles(user)
@@ -287,4 +373,9 @@ class UserRepository:
             roles=cast(tuple[RoleName, ...], tuple(sorted(role_names))),
             created_at=user.created_at,
             updated_at=user.updated_at,
+            education_track=cast(EducationTrack | None, user.education_track),
+            stage=cast(EducationStage | None, user.stage),
+            grade_level_id=user.grade_level_id,
+            stream=cast(AcademicStream | None, user.stream),
+            academic_year=user.academic_year,
         )

@@ -13,6 +13,7 @@ from app.modules.notifications.models import (
     NotificationGroupMember,
     UserNotification,
 )
+from app.modules.catalog.models import GradeLevel
 from app.modules.users.models import STUDENT_ROLE_ID, User, UserRole
 
 
@@ -37,10 +38,28 @@ WHERE c.scheduled_at <= :now AND c.cancelled_at IS NULL
     WHERE u.id = :user_id AND u.status = 'active' AND r.role_id = :student_role
       AND u.created_at <= c.scheduled_at
   )
-  AND (c.audience = 'all' OR EXISTS (
-    SELECT 1 FROM notification_group_members m
-    WHERE m.group_id = c.group_id AND m.user_id = :user_id
-  ))
+  AND (
+    c.audience = 'all'
+    OR (
+      c.audience = 'group'
+      AND EXISTS (
+        SELECT 1 FROM notification_group_members m
+        WHERE m.group_id = c.group_id AND m.user_id = :user_id
+      )
+    )
+    OR (
+      c.audience = 'segment'
+      AND EXISTS (
+        SELECT 1 FROM users su
+        WHERE su.id = :user_id
+          AND (c.target_education_track IS NULL OR su.education_track = c.target_education_track)
+          AND (c.target_stage IS NULL OR su.stage = c.target_stage)
+          AND (c.target_grade_level_id IS NULL OR su.grade_level_id = c.target_grade_level_id)
+          AND (c.target_stream IS NULL OR su.stream = c.target_stream)
+          AND (c.target_academic_year IS NULL OR su.academic_year = c.target_academic_year)
+      )
+    )
+  )
 ON CONFLICT (user_id, campaign_id) DO NOTHING
 """
             ),
@@ -193,6 +212,12 @@ ON CONFLICT (user_id, source_key) DO NOTHING
             query = query.with_for_update()
         return (await self._session.scalars(query)).one_or_none()
 
+    async def grade_level_exists(self, grade_level_id: UUID) -> bool:
+        found = await self._session.scalar(
+            select(GradeLevel.id).where(GradeLevel.id == grade_level_id)
+        )
+        return found is not None
+
     async def queue_publication(
         self,
         *,
@@ -203,14 +228,42 @@ ON CONFLICT (user_id, source_key) DO NOTHING
         body_en: str,
         body_ar: str | None,
         now: datetime,
+        audience: str = "all",
+        target_education_track: str | None = None,
+        target_stage: str | None = None,
+        target_grade_level_id: UUID | None = None,
+        target_stream: str | None = None,
+        target_academic_year: str | None = None,
     ) -> None:
+        has_segment = any(
+            value is not None
+            for value in (
+                target_education_track,
+                target_stage,
+                target_grade_level_id,
+                target_stream,
+                target_academic_year,
+            )
+        )
+        resolved_audience = "segment" if (audience == "segment" and has_segment) else "all"
         await self._session.execute(
             pg_insert(NotificationCampaign)
             .values(
                 id=uuid4(),
                 source_key=source_key,
                 type=type,
-                audience="all",
+                audience=resolved_audience,
+                target_education_track=(
+                    target_education_track if resolved_audience == "segment" else None
+                ),
+                target_stage=target_stage if resolved_audience == "segment" else None,
+                target_grade_level_id=(
+                    target_grade_level_id if resolved_audience == "segment" else None
+                ),
+                target_stream=target_stream if resolved_audience == "segment" else None,
+                target_academic_year=(
+                    target_academic_year if resolved_audience == "segment" else None
+                ),
                 title_en=title_en,
                 title_ar=title_ar,
                 body_en=body_en,

@@ -556,7 +556,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subjects => 'Subjects';
 
   @override
-  String get categories => 'Categories';
+  String get categories => 'Subject branches';
 
   @override
   String get chapters => 'Chapters';
@@ -634,7 +634,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subject => 'Subject';
 
   @override
-  String get category => 'Category';
+  String get category => 'Subject branch';
 
   @override
   String get chapter => 'Chapter';
@@ -855,20 +855,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsTitleEn => 'English title';
 
   @override
-  String get notificationsTitleAr => 'Arabic title (optional)';
+  String get notificationsTitleAr => 'Arabic title';
 
   @override
   String get notificationsBodyEn => 'English message';
 
   @override
-  String get notificationsBodyAr => 'Arabic message (optional)';
+  String get notificationsBodyAr => 'Arabic message';
 
   @override
   String get notificationsSchedule => 'Delivery date and time';
 
   @override
   String get notificationsRequired =>
-      'Complete the required fields and select a group if needed.';
+      'Enter at least one complete language (title and message) and select a group if needed.';
 
   @override
   String get ocrRunAction => 'Run OCR';
@@ -893,4 +893,608 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ocrStatusFailed => 'OCR failed';
+
+  @override
+  String get gradeLevels => 'Grade levels';
+
+  @override
+  String get gradeLevel => 'Grade level';
+
+  @override
+  String get allGrades => 'All grades';
+
+  @override
+  String get addGradeLevel => 'Add grade level';
+
+  @override
+  String get editGradeLevel => 'Edit grade level';
+
+  @override
+  String get gradeCode => 'Grade code';
+
+  @override
+  String get gradeNumber => 'Grade number';
+
+  @override
+  String get confirmDeleteGradeLevel =>
+      'Archive or delete this grade level? Linked subjects and student records remain safe.';
+
+  @override
+  String get stage => 'Educational stage';
+
+  @override
+  String get allStages => 'All stages';
+
+  @override
+  String get stagePrimary => 'Primary';
+
+  @override
+  String get stagePreparatory => 'Preparatory';
+
+  @override
+  String get stageSecondary => 'Secondary';
+
+  @override
+  String get educationTrack => 'Education track';
+
+  @override
+  String get allTracks => 'All tracks';
+
+  @override
+  String get trackGeneral => 'General (Arabic)';
+
+  @override
+  String get trackLanguages => 'Languages';
+
+  @override
+  String get trackAzhar => 'Al-Azhar';
+
+  @override
+  String get trackTechnical => 'Technical';
+
+  @override
+  String get stream => 'Stream';
+
+  @override
+  String get allStreams => 'All streams';
+
+  @override
+  String get streamNone => 'General / No stream';
+
+  @override
+  String get streamScientific => 'Scientific';
+
+  @override
+  String get streamLiterary => 'Literary';
+
+  @override
+  String get streamSciScience => 'Scientific - Sciences';
+
+  @override
+  String get streamSciMath => 'Scientific - Math';
+
+  @override
+  String get term => 'Term';
+
+  @override
+  String get allTerms => 'All terms';
+
+  @override
+  String get termFirst => 'Term 1';
+
+  @override
+  String get termSecond => 'Term 2';
+
+  @override
+  String get termFullYear => 'Full year';
+
+  @override
+  String get academicYear => 'Academic year';
+
+  @override
+  String get academicYearHint => 'e.g. 2026-2027';
+
+  @override
+  String get invalidAcademicYear =>
+      'Enter an academic year like 2026-2027 (consecutive years).';
+
+  @override
+  String get academicProfile => 'Academic profile';
+
+  @override
+  String get academicProfileUnset => 'Not set';
+
+  @override
+  String get clearAcademicProfile => 'Clear academic profile';
+
+  @override
+  String get subjectMappings => 'Grade & track assignments';
+
+  @override
+  String get addSubjectMapping => 'Add grade assignment';
+
+  @override
+  String get removeSubjectMapping => 'Remove assignment';
+
+  @override
+  String get noSubjectMappings =>
+      'No grade assignments yet. Link this subject to one or more grades, tracks, or streams.';
+
+  @override
+  String get atLeastOneLanguageRequired =>
+      'Enter content in at least one language (Arabic or English).';
+
+  @override
+  String get completeLanguagePairRequired =>
+      'Complete all required fields for each language you fill.';
+
+  @override
+  String get notSpecified => 'Not specified';
+
+  @override
+  String get resourceType => 'Resource type';
+
+  @override
+  String get allResourceTypes => 'All resource types';
+
+  @override
+  String get resourceMinistryBook => 'Ministry textbook';
+
+  @override
+  String get resourceExternalBook => 'External book';
+
+  @override
+  String get resourceTeacherNotes => 'Teacher notes';
+
+  @override
+  String get resourceRevisionSummary => 'Revision summary';
+
+  @override
+  String get resourceQuestionBankPdf => 'Question bank PDF';
+
+  @override
+  String get resourcePastExam => 'Past exam';
+
+  @override
+  String get resourceAnswerKey => 'Answer key';
+
+  @override
+  String get authorOrSource => 'Author / source';
+
+  @override
+  String get authorOrSourceHint => 'e.g. Ministry of Education, El-Moasser';
+
+  @override
+  String get allKinds => 'All content kinds';
+
+  @override
+  String get filePurpose => 'File purpose';
+
+  @override
+  String get purposePrimaryPdf => 'Primary PDF';
+
+  @override
+  String get purposeAttachment => 'Attachment';
+
+  @override
+  String get fileLabel => 'File label';
+
+  @override
+  String get fileLabelHint => 'e.g. Chapter 1, Answer Key';
+
+  @override
+  String get startPage => 'Start page';
+
+  @override
+  String get endPage => 'End page';
+
+  @override
+  String get pageRange => 'Page range';
+
+  @override
+  String pageRangeDisplay(int start, int end) {
+    return 'Pages $start-$end';
+  }
+
+  @override
+  String get invalidPageRange =>
+      'Enter valid positive page numbers with end page >= start page.';
+
+  @override
+  String get addAttachment => 'Add PDF / attachment';
+
+  @override
+  String get editFileLink => 'Edit file settings';
+
+  @override
+  String get linkExistingPdf => 'Link existing PDF';
+
+  @override
+  String get selectExistingPdf => 'Select existing PDF';
+
+  @override
+  String get noExistingPdfsToLink =>
+      'No uploaded PDFs are available in the current view to link.';
+
+  @override
+  String get fileLinkedSaved => 'PDF linked successfully.';
+
+  @override
+  String get fileUpdatedSaved => 'File settings updated.';
+
+  @override
+  String get autoQueueOcr => 'Auto-queue OCR after upload';
+
+  @override
+  String get autoQueueRag => 'Auto-queue AI / RAG indexing after save';
+
+  @override
+  String get autoOcrAndRagQueued =>
+      'Resource saved and background jobs queued.';
+
+  @override
+  String get autoJobsPartialFailure =>
+      'Resource saved, but one or more background jobs could not be queued.';
+
+  @override
+  String get curriculumResourcesTitle => 'Curriculum resources & PDFs';
+
+  @override
+  String get addCurriculumResource => 'Add curriculum resource';
+
+  @override
+  String get editCurriculumResource => 'Edit curriculum resource';
+
+  @override
+  String get saveCurriculumResource => 'Save resource';
+
+  @override
+  String attachedFilesCount(int count) {
+    return '$count files';
+  }
+
+  @override
+  String get clearPageRange => 'Clear page range';
+
+  @override
+  String get multiSelect => 'Multiple select';
+
+  @override
+  String get essay => 'Essay';
+
+  @override
+  String get allQuestionTypes => 'All question types';
+
+  @override
+  String get cognitiveLevel => 'Cognitive level';
+
+  @override
+  String get allCognitiveLevels => 'All cognitive levels';
+
+  @override
+  String get cognitiveRecall => 'Recall / Knowledge';
+
+  @override
+  String get cognitiveUnderstanding => 'Understanding';
+
+  @override
+  String get cognitiveApplication => 'Application';
+
+  @override
+  String get cognitiveHigherOrder => 'Higher-order thinking';
+
+  @override
+  String get sourceTag => 'Source / Exam tag';
+
+  @override
+  String get sourceTagHint => 'e.g. Thanawiya 2024, Ministry Book, El-Moasser';
+
+  @override
+  String get examYear => 'Exam year';
+
+  @override
+  String get examYearHint => 'e.g. 2024';
+
+  @override
+  String get invalidExamYear => 'Enter a valid year between 1990 and 2100.';
+
+  @override
+  String get numericToleranceOptional => 'Numeric tolerance ± (optional)';
+
+  @override
+  String get modelAnswerRubric => 'Model answer / Rubric';
+
+  @override
+  String get multiSelectAnswerHint => 'Select one or more correct options';
+
+  @override
+  String get selectAtLeastOneOption => 'Select at least one correct option.';
+
+  @override
+  String get passage => 'Passage / Shared stem';
+
+  @override
+  String get passages => 'Passages';
+
+  @override
+  String get allPassages => 'All passages';
+
+  @override
+  String get noPassage => 'Standalone question (no passage)';
+
+  @override
+  String get managePassages => 'Manage passages';
+
+  @override
+  String get addPassage => 'Add passage';
+
+  @override
+  String get editPassage => 'Edit passage';
+
+  @override
+  String get passageTitleEn => 'Passage title (English)';
+
+  @override
+  String get passageTitleAr => 'Passage title (Arabic)';
+
+  @override
+  String get passageBodyEn => 'Passage text (English)';
+
+  @override
+  String get passageBodyAr => 'Passage text (Arabic)';
+
+  @override
+  String get confirmDeletePassage =>
+      'Delete or archive this passage? Linked questions will remain intact.';
+
+  @override
+  String get passageSaved => 'Passage saved successfully.';
+
+  @override
+  String get questionImage => 'Question image';
+
+  @override
+  String get passageImage => 'Passage image';
+
+  @override
+  String get uploadImage => 'Upload image';
+
+  @override
+  String get replaceImage => 'Replace image';
+
+  @override
+  String get removeImage => 'Remove image';
+
+  @override
+  String get imageUploaded => 'Image uploaded successfully.';
+
+  @override
+  String get imageUploadHint => 'PNG, JPEG, or WebP up to 5 MB.';
+
+  @override
+  String get invalidImageFile => 'Choose a valid PNG, JPEG, or WebP image.';
+
+  @override
+  String get mathHelperTitle => 'Math / LaTeX helper';
+
+  @override
+  String get mathPreview => 'Math preview';
+
+  @override
+  String get mathHelperHint =>
+      'Wrap inline math in \$...\$ or display formulas in \$\$...\$\$.';
+
+  @override
+  String get importContextTitle =>
+      'Default import context (optional — avoids raw UUIDs in file)';
+
+  @override
+  String get downloadCsvTemplate => 'Download CSV template';
+
+  @override
+  String get downloadJsonTemplate => 'Download JSON template';
+
+  @override
+  String templateDownloaded(String name) {
+    return 'Template saved: $name';
+  }
+
+  @override
+  String get templateCopied => 'Template copied to clipboard.';
+
+  @override
+  String get chooseImportFile => 'Choose CSV / JSON file';
+
+  @override
+  String get noImportFileSelected => 'No file selected yet.';
+
+  @override
+  String get importDefaultStatus => 'Default publication status';
+
+  @override
+  String importReadyFile(String name) {
+    return 'Selected file: $name';
+  }
+
+  @override
+  String get allLessons => 'All lessons';
+
+  @override
+  String get assessmentKind => 'Assessment kind';
+
+  @override
+  String get allAssessmentKinds => 'All assessment kinds';
+
+  @override
+  String get assessmentLessonQuiz => 'Lesson quiz';
+
+  @override
+  String get assessmentUnitExam => 'Unit exam';
+
+  @override
+  String get assessmentMonthlyExam => 'Monthly exam';
+
+  @override
+  String get assessmentMidtermExam => 'Midterm exam';
+
+  @override
+  String get assessmentFinalExam => 'Final exam';
+
+  @override
+  String get assessmentComprehensiveMock => 'Comprehensive mock';
+
+  @override
+  String get quizEndsAtLabel => 'Exam closing time';
+
+  @override
+  String get quizEndsAtNone => 'No closing deadline';
+
+  @override
+  String get quizEndsAtPick => 'Set closing time';
+
+  @override
+  String get quizEndsAtClear => 'Clear closing time';
+
+  @override
+  String get quizEndsBeforeStarts =>
+      'Closing time must be after the start time.';
+
+  @override
+  String get maxAttemptsLabel => 'Max attempts (blank for unlimited)';
+
+  @override
+  String get unlimitedAttempts => 'Unlimited';
+
+  @override
+  String attemptsLimitDisplay(int count) {
+    return '$count max attempts';
+  }
+
+  @override
+  String get reviewPolicyLabel => 'Answer review policy';
+
+  @override
+  String get reviewPolicyImmediate => 'Show answers immediately';
+
+  @override
+  String get reviewPolicyAfterClose => 'Show after exam closes';
+
+  @override
+  String get reviewPolicyScoreOnly => 'Score only (hide answers)';
+
+  @override
+  String get examAcademicTargeting => 'Academic targeting (optional)';
+
+  @override
+  String get generateBlueprint => 'Generate blueprint';
+
+  @override
+  String get blueprintDialogTitle => 'Exam blueprint generator';
+
+  @override
+  String get blueprintDialogSubtitle =>
+      'Sample questions by difficulty, cognitive level, or type while keeping shared passages together.';
+
+  @override
+  String get blueprintEasyCount => 'Easy questions';
+
+  @override
+  String get blueprintMediumCount => 'Medium questions';
+
+  @override
+  String get blueprintHardCount => 'Hard questions';
+
+  @override
+  String get blueprintCognitiveQuotas => 'Cognitive level quotas (optional)';
+
+  @override
+  String get blueprintTypeQuotas => 'Question type quotas (optional)';
+
+  @override
+  String get blueprintKeepPassagesTogether => 'Keep passage questions together';
+
+  @override
+  String get blueprintPublishedOnly => 'Published questions only';
+
+  @override
+  String get blueprintGenerateAction => 'Generate selection';
+
+  @override
+  String blueprintSummary(int count, String marks) {
+    return 'Selected $count questions ($marks marks)';
+  }
+
+  @override
+  String blueprintShortfallWarning(String key, int requested, int selected) {
+    return 'Shortfall on $key: requested $requested, selected $selected';
+  }
+
+  @override
+  String get blueprintZeroQuotaError =>
+      'Request at least one question in difficulty, cognitive level, or type.';
+
+  @override
+  String get blueprintNoMatchingQuestions =>
+      'No questions matched the blueprint criteria.';
+
+  @override
+  String blueprintAppliedMessage(int count, String marks) {
+    return 'Applied $count blueprint questions ($marks marks).';
+  }
+
+  @override
+  String get notificationsSegmentAudience => 'Academic segment';
+
+  @override
+  String get notificationsSegmentHint =>
+      'Choose at least one academic filter (track, stage, grade, stream, or academic year).';
+
+  @override
+  String get notificationsSegmentRequired =>
+      'Select at least one academic filter for the target segment.';
+
+  @override
+  String get dashboardAcademicFilters => 'Academic filters';
+
+  @override
+  String get examPassRate => 'Exam pass rate';
+
+  @override
+  String get averageExamScore => 'Average exam score';
+
+  @override
+  String get stageBreakdownTitle => 'Performance by educational stage';
+
+  @override
+  String get trackBreakdownTitle => 'Students by education track';
+
+  @override
+  String get assessmentKindBreakdownTitle => 'Exams by assessment kind';
+
+  @override
+  String get noBreakdownData =>
+      'No breakdown data available for the current filters.';
+
+  @override
+  String activeStudentsShort(int active, int total) {
+    return '$active / $total active';
+  }
+
+  @override
+  String attemptsCountShort(int count) {
+    return '$count attempts';
+  }
+
+  @override
+  String passRateShort(String rate) {
+    return 'Pass: $rate%';
+  }
+
+  @override
+  String avgScoreShort(String score) {
+    return 'Avg: $score%';
+  }
+
+  @override
+  String get notAvailableShort => 'N/A';
 }

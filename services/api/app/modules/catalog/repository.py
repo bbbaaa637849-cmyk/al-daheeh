@@ -15,12 +15,15 @@ from app.modules.catalog.models import (
     ContentTranslation,
     EducationalCategory,
     EducationalCategoryTranslation,
+    GradeLevel,
+    GradeSubject,
     Subject,
     SubjectTranslation,
 )
 from app.modules.catalog.schemas import (
     ContentTranslationInput,
     NamedTranslationInput,
+    SubjectAcademicMappingInput,
 )
 from app.shared.pagination import SortCursor
 
@@ -28,6 +31,87 @@ from app.shared.pagination import SortCursor
 class CatalogRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def get_grade_level(
+        self, grade_level_id: UUID, *, published_only: bool = False
+    ) -> GradeLevel | None:
+        statement = select(GradeLevel).where(GradeLevel.id == grade_level_id)
+        if published_only:
+            statement = statement.where(GradeLevel.status == "published")
+        return (await self._session.execute(statement)).scalar_one_or_none()
+
+    async def get_grade_level_by_code(self, code: str) -> GradeLevel | None:
+        return (
+            await self._session.execute(select(GradeLevel).where(GradeLevel.code == code))
+        ).scalar_one_or_none()
+
+    async def grade_levels_by_ids(self, grade_level_ids: list[UUID]) -> dict[UUID, GradeLevel]:
+        if not grade_level_ids:
+            return {}
+        rows = (
+            await self._session.scalars(
+                select(GradeLevel).where(GradeLevel.id.in_(grade_level_ids))
+            )
+        ).all()
+        return {row.id: row for row in rows}
+
+    async def list_grade_levels(
+        self,
+        *,
+        cursor: SortCursor | None,
+        limit: int,
+        published_only: bool,
+        stage: str | None = None,
+        query: str | None = None,
+        status: str | None = None,
+    ) -> list[GradeLevel]:
+        statement = select(GradeLevel).order_by(GradeLevel.sort_order, GradeLevel.id).limit(limit)
+        if published_only:
+            statement = statement.where(GradeLevel.status == "published")
+        elif status is not None:
+            statement = statement.where(GradeLevel.status == status)
+        if stage is not None:
+            statement = statement.where(GradeLevel.stage == stage)
+        if query:
+            escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
+            statement = statement.where(
+                or_(
+                    GradeLevel.code.ilike(pattern, escape="\\"),
+                    GradeLevel.name_en.ilike(pattern, escape="\\"),
+                    GradeLevel.name_ar.ilike(pattern, escape="\\"),
+                )
+            )
+        if cursor is not None:
+            statement = statement.where(
+                tuple_(GradeLevel.sort_order, GradeLevel.id) > (cursor.sort_order, cursor.id)
+            )
+        return list((await self._session.scalars(statement)).all())
+
+    async def create_grade_level(
+        self,
+        *,
+        code: str,
+        stage: str,
+        grade_number: int,
+        name_en: str,
+        name_ar: str,
+        status: str,
+        sort_order: int,
+    ) -> GradeLevel:
+        grade = GradeLevel(
+            id=uuid4(),
+            code=code,
+            stage=stage,
+            grade_number=grade_number,
+            name_en=name_en,
+            name_ar=name_ar,
+            status=status,
+            sort_order=sort_order,
+        )
+        self._session.add(grade)
+        await self._session.flush()
+        return grade
 
     async def get_subject(
         self, subject_id: UUID, *, published_only: bool = False
@@ -45,12 +129,29 @@ class CatalogRepository:
         published_only: bool,
         query: str | None = None,
         status: str | None = None,
+        stage: str | None = None,
+        grade_level_id: UUID | None = None,
+        education_track: str | None = None,
+        stream: str | None = None,
+        term: str | None = None,
+        academic_year: str | None = None,
     ) -> list[Subject]:
         statement = select(Subject).order_by(Subject.sort_order, Subject.id).limit(limit)
         if published_only:
             statement = statement.where(Subject.status == "published")
         elif status is not None:
             statement = statement.where(Subject.status == status)
+        academic_condition = _subject_academic_scope_condition(
+            Subject.id,
+            stage=stage,
+            grade_level_id=grade_level_id,
+            education_track=education_track,
+            stream=stream,
+            term=term,
+            academic_year=academic_year,
+        )
+        if academic_condition is not None:
+            statement = statement.where(academic_condition)
         if query:
             escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             statement = statement.where(
@@ -73,12 +174,64 @@ class CatalogRepository:
         status: str,
         sort_order: int,
         translations: list[NamedTranslationInput],
+        academic_mappings: list[SubjectAcademicMappingInput] | None = None,
     ) -> Subject:
         subject = Subject(id=uuid4(), status=status, sort_order=sort_order)
         self._session.add(subject)
         await self._session.flush()
         await self.replace_subject_translations(subject.id, translations)
+        if academic_mappings:
+            await self.replace_subject_academic_mappings(subject.id, academic_mappings)
         return subject
+
+    async def replace_subject_academic_mappings(
+        self, subject_id: UUID, mappings: list[SubjectAcademicMappingInput]
+    ) -> None:
+        await self._session.execute(
+            delete(GradeSubject).where(GradeSubject.subject_id == subject_id)
+        )
+        if mappings:
+            self._session.add_all(
+                [
+                    GradeSubject(
+                        id=uuid4(),
+                        subject_id=subject_id,
+                        grade_level_id=item.grade_level_id,
+                        education_track=item.education_track,
+                        stream=item.stream,
+                        term=item.term,
+                        academic_year=item.academic_year,
+                        sort_order=item.sort_order,
+                    )
+                    for item in mappings
+                ]
+            )
+        await self._session.flush()
+
+    async def subject_academic_mappings(
+        self, subject_ids: list[UUID]
+    ) -> dict[UUID, list[tuple[GradeSubject, GradeLevel]]]:
+        if not subject_ids:
+            return {}
+        rows = (
+            await self._session.execute(
+                select(GradeSubject, GradeLevel)
+                .join(GradeLevel, GradeLevel.id == GradeSubject.grade_level_id)
+                .where(GradeSubject.subject_id.in_(subject_ids))
+                .order_by(
+                    GradeLevel.sort_order,
+                    GradeSubject.sort_order,
+                    GradeSubject.education_track,
+                    GradeSubject.stream,
+                    GradeSubject.term,
+                    GradeSubject.id,
+                )
+            )
+        ).all()
+        grouped: dict[UUID, list[tuple[GradeSubject, GradeLevel]]] = {}
+        for mapping, grade in rows:
+            grouped.setdefault(mapping.subject_id, []).append((mapping, grade))
+        return grouped
 
     async def replace_subject_translations(
         self, subject_id: UUID, translations: list[NamedTranslationInput]
@@ -223,6 +376,7 @@ class CatalogRepository:
         published_only: bool,
         query: str | None = None,
         status: str | None = None,
+        term: str | None = None,
     ) -> list[Chapter]:
         statement = select(Chapter).order_by(Chapter.sort_order, Chapter.id).limit(limit)
         if subject_id is not None:
@@ -231,6 +385,8 @@ class CatalogRepository:
             statement = statement.where(Chapter.status == "published")
         elif status is not None:
             statement = statement.where(Chapter.status == status)
+        if term is not None:
+            statement = statement.where(Chapter.term == term)
         if query:
             escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             statement = statement.where(
@@ -251,6 +407,7 @@ class CatalogRepository:
         self,
         *,
         subject_id: UUID,
+        term: str | None = None,
         status: str,
         sort_order: int,
         translations: list[NamedTranslationInput],
@@ -258,6 +415,7 @@ class CatalogRepository:
         chapter = Chapter(
             id=uuid4(),
             subject_id=subject_id,
+            term=term,
             status=status,
             sort_order=sort_order,
         )
@@ -328,12 +486,19 @@ class CatalogRepository:
         limit: int,
         published_only: bool,
         kind: str | None = None,
+        resource_type: str | None = None,
         subject_id: UUID | None = None,
         chapter_id: UUID | None = None,
         category_id: UUID | None = None,
         query: str | None = None,
         content_ids: list[UUID] | None = None,
         status: str | None = None,
+        stage: str | None = None,
+        grade_level_id: UUID | None = None,
+        education_track: str | None = None,
+        stream: str | None = None,
+        term: str | None = None,
+        academic_year: str | None = None,
     ) -> list[ContentItem]:
         statement = (
             select(ContentItem).order_by(ContentItem.sort_order, ContentItem.id).limit(limit)
@@ -344,12 +509,64 @@ class CatalogRepository:
             statement = statement.where(ContentItem.status == status)
         if kind is not None:
             statement = statement.where(ContentItem.kind == kind)
+        if resource_type is not None:
+            statement = statement.where(ContentItem.resource_type == resource_type)
         if subject_id is not None:
             statement = statement.where(ContentItem.subject_id == subject_id)
         if chapter_id is not None:
             statement = statement.where(ContentItem.chapter_id == chapter_id)
         if category_id is not None:
             statement = statement.where(ContentItem.category_id == category_id)
+        academic_condition = _subject_academic_scope_condition(
+            ContentItem.subject_id,
+            stage=stage,
+            grade_level_id=grade_level_id,
+            education_track=education_track,
+            stream=stream,
+            term=None,
+            academic_year=None,
+        )
+        if academic_condition is not None:
+            statement = statement.where(academic_condition)
+        if academic_year is not None:
+            subject_year_condition = _subject_academic_scope_condition(
+                ContentItem.subject_id,
+                stage=stage,
+                grade_level_id=grade_level_id,
+                education_track=education_track,
+                stream=stream,
+                term=None,
+                academic_year=academic_year,
+            )
+            if subject_year_condition is not None:
+                statement = statement.where(
+                    or_(ContentItem.academic_year == academic_year, subject_year_condition)
+                )
+            else:
+                statement = statement.where(ContentItem.academic_year == academic_year)
+        if term is not None:
+            subject_term_condition = _subject_academic_scope_condition(
+                ContentItem.subject_id,
+                stage=stage,
+                grade_level_id=grade_level_id,
+                education_track=education_track,
+                stream=stream,
+                term=term,
+                academic_year=None,
+            )
+            chapter_term_condition = exists(
+                select(Chapter.id).where(
+                    Chapter.id == ContentItem.chapter_id,
+                    Chapter.term == term,
+                )
+            )
+            term_conditions: list[ColumnElement[bool]] = [
+                ContentItem.term == term,
+                chapter_term_condition,
+            ]
+            if subject_term_condition is not None:
+                term_conditions.append(subject_term_condition)
+            statement = statement.where(or_(*term_conditions))
         if content_ids is not None:
             if not content_ids:
                 return []
@@ -362,15 +579,18 @@ class CatalogRepository:
             escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             pattern = f"%{escaped}%"
             statement = statement.where(
-                exists(
-                    select(ContentTranslation.id).where(
-                        ContentTranslation.content_id == ContentItem.id,
-                        or_(
-                            ContentTranslation.title.ilike(pattern, escape="\\"),
-                            ContentTranslation.description.ilike(pattern, escape="\\"),
-                            ContentTranslation.body.ilike(pattern, escape="\\"),
-                        ),
-                    )
+                or_(
+                    ContentItem.author_or_source.ilike(pattern, escape="\\"),
+                    exists(
+                        select(ContentTranslation.id).where(
+                            ContentTranslation.content_id == ContentItem.id,
+                            or_(
+                                ContentTranslation.title.ilike(pattern, escape="\\"),
+                                ContentTranslation.description.ilike(pattern, escape="\\"),
+                                ContentTranslation.body.ilike(pattern, escape="\\"),
+                            ),
+                        )
+                    ),
                 )
             )
         return list((await self._session.scalars(statement)).all())
@@ -379,6 +599,10 @@ class CatalogRepository:
         self,
         *,
         kind: str,
+        resource_type: str | None = None,
+        term: str | None = None,
+        academic_year: str | None = None,
+        author_or_source: str | None = None,
         subject_id: UUID,
         chapter_id: UUID | None,
         category_id: UUID | None,
@@ -390,6 +614,10 @@ class CatalogRepository:
         content = ContentItem(
             id=uuid4(),
             kind=kind,
+            resource_type=resource_type,
+            term=term,
+            academic_year=academic_year,
+            author_or_source=author_or_source,
             subject_id=subject_id,
             chapter_id=chapter_id,
             category_id=category_id,
@@ -437,9 +665,44 @@ class CatalogRepository:
         ).all()
         return _group_by(rows, "content_id")
 
-    async def touch(self, model: Subject | EducationalCategory | Chapter | ContentItem) -> None:
+    async def touch(
+        self, model: GradeLevel | Subject | EducationalCategory | Chapter | ContentItem
+    ) -> None:
         model.updated_at = datetime.now(UTC)
         await self._session.flush()
+
+
+def _subject_academic_scope_condition(
+    subject_id_column: ColumnElement[UUID],
+    *,
+    stage: str | None,
+    grade_level_id: UUID | None,
+    education_track: str | None,
+    stream: str | None,
+    term: str | None,
+    academic_year: str | None,
+) -> ColumnElement[bool] | None:
+    if all(
+        value is None
+        for value in (stage, grade_level_id, education_track, stream, term, academic_year)
+    ):
+        return None
+    query = select(GradeSubject.id).where(GradeSubject.subject_id == subject_id_column)
+    if stage is not None:
+        query = query.join(GradeLevel, GradeLevel.id == GradeSubject.grade_level_id).where(
+            GradeLevel.stage == stage
+        )
+    if grade_level_id is not None:
+        query = query.where(GradeSubject.grade_level_id == grade_level_id)
+    if education_track is not None:
+        query = query.where(GradeSubject.education_track == education_track)
+    if stream is not None:
+        query = query.where(GradeSubject.stream == stream)
+    if term is not None:
+        query = query.where(GradeSubject.term == term)
+    if academic_year is not None:
+        query = query.where(GradeSubject.academic_year == academic_year)
+    return exists(query)
 
 
 def published_content_conditions() -> tuple[ColumnElement[bool], ...]:

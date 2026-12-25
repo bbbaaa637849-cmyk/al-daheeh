@@ -10,6 +10,11 @@ final class AuthenticatedUser {
     required this.avatarUpdatedAt,
     required this.createdAt,
     required this.updatedAt,
+    this.educationTrack,
+    this.stage,
+    this.gradeLevelId,
+    this.stream,
+    this.academicYear,
   });
 
   factory AuthenticatedUser.fromJson(Map<String, Object?> json) {
@@ -26,6 +31,11 @@ final class AuthenticatedUser {
           : DateTime.parse(_requiredString(json, 'avatar_updated_at')),
       createdAt: DateTime.parse(_requiredString(json, 'created_at')),
       updatedAt: DateTime.parse(_requiredString(json, 'updated_at')),
+      educationTrack: _optionalString(json, 'education_track'),
+      stage: _optionalString(json, 'stage'),
+      gradeLevelId: _optionalString(json, 'grade_level_id'),
+      stream: _optionalString(json, 'stream'),
+      academicYear: _optionalString(json, 'academic_year'),
     );
   }
 
@@ -39,6 +49,11 @@ final class AuthenticatedUser {
   final DateTime? avatarUpdatedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? educationTrack;
+  final String? stage;
+  final String? gradeLevelId;
+  final String? stream;
+  final String? academicYear;
 
   bool get isAdmin => roles.contains('admin');
 }
@@ -207,6 +222,14 @@ String _requiredString(Map<String, Object?> json, String key) {
     throw FormatException('Expected "$key" to be a string.');
   }
   return value;
+}
+
+String? _optionalString(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value != null && value is! String) {
+    throw FormatException('Expected "$key" to be a nullable string.');
+  }
+  return value as String?;
 }
 
 int _requiredInt(Map<String, Object?> json, String key) {

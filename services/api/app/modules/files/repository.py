@@ -59,6 +59,9 @@ class FileRepository:
         locale: str,
         purpose: str,
         sort_order: int,
+        start_page: int | None = None,
+        end_page: int | None = None,
+        label: str | None = None,
     ) -> ContentFile:
         association = ContentFile(
             id=uuid4(),
@@ -67,6 +70,9 @@ class FileRepository:
             locale=locale,
             purpose=purpose,
             sort_order=sort_order,
+            start_page=start_page,
+            end_page=end_page,
+            label=label,
         )
         self._session.add(association)
         await self._session.flush()

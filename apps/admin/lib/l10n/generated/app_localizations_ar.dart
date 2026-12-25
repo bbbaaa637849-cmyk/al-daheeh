@@ -553,7 +553,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subjects => 'المواد';
 
   @override
-  String get categories => 'الفئات';
+  String get categories => 'فروع المادة';
 
   @override
   String get chapters => 'الفصول';
@@ -631,7 +631,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subject => 'المادة';
 
   @override
-  String get category => 'الفئة';
+  String get category => 'فرع المادة';
 
   @override
   String get chapter => 'الفصل';
@@ -848,20 +848,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationsTitleEn => 'العنوان بالإنجليزية';
 
   @override
-  String get notificationsTitleAr => 'العنوان بالعربية (اختياري)';
+  String get notificationsTitleAr => 'العنوان بالعربية';
 
   @override
   String get notificationsBodyEn => 'الرسالة بالإنجليزية';
 
   @override
-  String get notificationsBodyAr => 'الرسالة بالعربية (اختياري)';
+  String get notificationsBodyAr => 'الرسالة بالعربية';
 
   @override
   String get notificationsSchedule => 'تاريخ ووقت الإرسال';
 
   @override
   String get notificationsRequired =>
-      'أكمل الحقول المطلوبة واختر مجموعة عند الحاجة.';
+      'أدخل لغة واحدة مكتملة على الأقل (العنوان والرسالة) واختر مجموعة عند الحاجة.';
 
   @override
   String get ocrRunAction => 'تشغيل OCR';
@@ -886,4 +886,607 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ocrStatusFailed => 'فشل OCR';
+
+  @override
+  String get gradeLevels => 'الصفوف الدراسية';
+
+  @override
+  String get gradeLevel => 'الصف الدراسي';
+
+  @override
+  String get allGrades => 'كل الصفوف';
+
+  @override
+  String get addGradeLevel => 'إضافة صف دراسي';
+
+  @override
+  String get editGradeLevel => 'تعديل صف دراسي';
+
+  @override
+  String get gradeCode => 'رمز الصف';
+
+  @override
+  String get gradeNumber => 'رقم الصف';
+
+  @override
+  String get confirmDeleteGradeLevel =>
+      'أرشفة هذا الصف الدراسي أو حذفه؟ تبقى المواد وملفات الطلاب المرتبطة محفوظة.';
+
+  @override
+  String get stage => 'المرحلة الدراسية';
+
+  @override
+  String get allStages => 'كل المراحل';
+
+  @override
+  String get stagePrimary => 'الابتدائية';
+
+  @override
+  String get stagePreparatory => 'الإعدادية';
+
+  @override
+  String get stageSecondary => 'الثانوية';
+
+  @override
+  String get educationTrack => 'المسار التعليمي';
+
+  @override
+  String get allTracks => 'كل المسارات';
+
+  @override
+  String get trackGeneral => 'عام (عربي)';
+
+  @override
+  String get trackLanguages => 'لغات';
+
+  @override
+  String get trackAzhar => 'أزهري';
+
+  @override
+  String get trackTechnical => 'فني';
+
+  @override
+  String get stream => 'الشعبة';
+
+  @override
+  String get allStreams => 'كل الشعب';
+
+  @override
+  String get streamNone => 'عام / بدون شعبة';
+
+  @override
+  String get streamScientific => 'علمي';
+
+  @override
+  String get streamLiterary => 'أدبي';
+
+  @override
+  String get streamSciScience => 'علمي علوم';
+
+  @override
+  String get streamSciMath => 'علمي رياضة';
+
+  @override
+  String get term => 'الترم';
+
+  @override
+  String get allTerms => 'كل الترمات';
+
+  @override
+  String get termFirst => 'الترم الأول';
+
+  @override
+  String get termSecond => 'الترم الثاني';
+
+  @override
+  String get termFullYear => 'العام بالكامل';
+
+  @override
+  String get academicYear => 'العام الدراسي';
+
+  @override
+  String get academicYearHint => 'مثال: 2026-2027';
+
+  @override
+  String get invalidAcademicYear =>
+      'أدخل عامًا دراسيًا مثل 2026-2027 (سنتان متتاليتان).';
+
+  @override
+  String get academicProfile => 'الملف الأكاديمي';
+
+  @override
+  String get academicProfileUnset => 'غير محدد';
+
+  @override
+  String get clearAcademicProfile => 'مسح الملف الأكاديمي';
+
+  @override
+  String get subjectMappings => 'ربط الصفوف والمسارات';
+
+  @override
+  String get addSubjectMapping => 'إضافة ربط صف';
+
+  @override
+  String get removeSubjectMapping => 'حذف الربط';
+
+  @override
+  String get noSubjectMappings =>
+      'لا يوجد ربط صفوف بعد. اربط هذه المادة بصف أو أكثر مع المسار والشعبة والترم.';
+
+  @override
+  String get atLeastOneLanguageRequired =>
+      'أدخل البيانات بلغة واحدة على الأقل (العربية أو الإنجليزية).';
+
+  @override
+  String get completeLanguagePairRequired =>
+      'أكمل جميع الحقول المطلوبة لكل لغة تقوم بتعبئتها.';
+
+  @override
+  String get notSpecified => 'غير محدد';
+
+  @override
+  String get resourceType => 'نوع المصدر';
+
+  @override
+  String get allResourceTypes => 'كل أنواع المصادر';
+
+  @override
+  String get resourceMinistryBook => 'كتاب الوزارة';
+
+  @override
+  String get resourceExternalBook => 'كتاب خارجي';
+
+  @override
+  String get resourceTeacherNotes => 'مذكرة مدرس';
+
+  @override
+  String get resourceRevisionSummary => 'ملخص مراجعة';
+
+  @override
+  String get resourceQuestionBankPdf => 'بنك أسئلة PDF';
+
+  @override
+  String get resourcePastExam => 'امتحان سابق';
+
+  @override
+  String get resourceAnswerKey => 'نموذج إجابة';
+
+  @override
+  String get authorOrSource => 'المؤلف أو المصدر';
+
+  @override
+  String get authorOrSourceHint => 'مثال: وزارة التربية والتعليم، المعاصر';
+
+  @override
+  String get allKinds => 'كل أنواع المحتوى';
+
+  @override
+  String get filePurpose => 'غرض الملف';
+
+  @override
+  String get purposePrimaryPdf => 'ملف PDF أساسي';
+
+  @override
+  String get purposeAttachment => 'ملف مرفق';
+
+  @override
+  String get fileLabel => 'تسمية الملف';
+
+  @override
+  String get fileLabelHint => 'مثال: الفصل الأول، نموذج الإجابة';
+
+  @override
+  String get startPage => 'من صفحة';
+
+  @override
+  String get endPage => 'إلى صفحة';
+
+  @override
+  String get pageRange => 'نطاق الصفحات';
+
+  @override
+  String pageRangeDisplay(int start, int end) {
+    return 'صفحات $start-$end';
+  }
+
+  @override
+  String get invalidPageRange =>
+      'أدخل أرقام صفحات صحيحة موجبة بحيث تكون صفحة النهاية أكبر من أو تساوي البداية.';
+
+  @override
+  String get addAttachment => 'إضافة ملف PDF / مرفق';
+
+  @override
+  String get editFileLink => 'تعديل إعدادات الملف';
+
+  @override
+  String get linkExistingPdf => 'ربط ملف PDF موجود';
+
+  @override
+  String get selectExistingPdf => 'اختر ملف PDF موجود';
+
+  @override
+  String get noExistingPdfsToLink =>
+      'لا توجد ملفات PDF مرفوعة في العرض الحالي للربط.';
+
+  @override
+  String get fileLinkedSaved => 'تم ربط ملف PDF بنجاح.';
+
+  @override
+  String get fileUpdatedSaved => 'تم تحديث إعدادات الملف.';
+
+  @override
+  String get autoQueueOcr => 'تشغيل OCR تلقائيًا بعد الرفع';
+
+  @override
+  String get autoQueueRag => 'فهرسة البحث الذكي (RAG) تلقائيًا بعد الحفظ';
+
+  @override
+  String get autoOcrAndRagQueued =>
+      'تم حفظ المصدر وإدراج المهام الخلفية في الطابور.';
+
+  @override
+  String get autoJobsPartialFailure =>
+      'تم حفظ المصدر، لكن تعذر إدراج مهمة خلفية أو أكثر.';
+
+  @override
+  String get curriculumResourcesTitle => 'مصادر المنهج وملفات PDF';
+
+  @override
+  String get addCurriculumResource => 'إضافة مصدر تعليمي';
+
+  @override
+  String get editCurriculumResource => 'تعديل مصدر تعليمي';
+
+  @override
+  String get saveCurriculumResource => 'حفظ المصدر';
+
+  @override
+  String attachedFilesCount(int count) {
+    return '$count ملفات';
+  }
+
+  @override
+  String get clearPageRange => 'مسح نطاق الصفحات';
+
+  @override
+  String get multiSelect => 'اختيار متعدد (أكثر من إجابة)';
+
+  @override
+  String get essay => 'سؤال مقالي';
+
+  @override
+  String get allQuestionTypes => 'كل أنواع الأسئلة';
+
+  @override
+  String get cognitiveLevel => 'المستوى المعرفي';
+
+  @override
+  String get allCognitiveLevels => 'كل المستويات المعرفية';
+
+  @override
+  String get cognitiveRecall => 'تذكر';
+
+  @override
+  String get cognitiveUnderstanding => 'فهم';
+
+  @override
+  String get cognitiveApplication => 'تطبيق';
+
+  @override
+  String get cognitiveHigherOrder => 'مستويات عليا';
+
+  @override
+  String get sourceTag => 'المصدر / الامتحان';
+
+  @override
+  String get sourceTagHint => 'مثال: ثانوية عامة 2024، كتاب الوزارة، المعاصر';
+
+  @override
+  String get examYear => 'سنة الامتحان';
+
+  @override
+  String get examYearHint => 'مثال: 2024';
+
+  @override
+  String get invalidExamYear => 'أدخل سنة صحيحة بين 1990 و2100.';
+
+  @override
+  String get numericToleranceOptional => 'هامش الخطأ العددي ± (اختياري)';
+
+  @override
+  String get modelAnswerRubric => 'الإجابة النموذجية / معيار التصحيح';
+
+  @override
+  String get multiSelectAnswerHint => 'اختر إجابة صحيحة واحدة أو أكثر';
+
+  @override
+  String get selectAtLeastOneOption => 'اختر إجابة صحيحة واحدة على الأقل.';
+
+  @override
+  String get passage => 'القطعة / النص المشترك';
+
+  @override
+  String get passages => 'القطع والنصوص المشتركة';
+
+  @override
+  String get allPassages => 'كل القطع';
+
+  @override
+  String get noPassage => 'سؤال مستقل (بدون قطعة)';
+
+  @override
+  String get managePassages => 'إدارة القطع';
+
+  @override
+  String get addPassage => 'إضافة قطعة';
+
+  @override
+  String get editPassage => 'تعديل قطعة';
+
+  @override
+  String get passageTitleEn => 'عنوان القطعة (إنجليزي)';
+
+  @override
+  String get passageTitleAr => 'عنوان القطعة (عربي)';
+
+  @override
+  String get passageBodyEn => 'نص القطعة (إنجليزي)';
+
+  @override
+  String get passageBodyAr => 'نص القطعة (عربي)';
+
+  @override
+  String get confirmDeletePassage =>
+      'هل تريد حذف أو أرشفة هذه القطعة؟ ستظل الأسئلة المرتبطة بها محفوظة.';
+
+  @override
+  String get passageSaved => 'تم حفظ القطعة بنجاح.';
+
+  @override
+  String get questionImage => 'صورة السؤال';
+
+  @override
+  String get passageImage => 'صورة القطعة';
+
+  @override
+  String get uploadImage => 'رفع صورة';
+
+  @override
+  String get replaceImage => 'استبدال الصورة';
+
+  @override
+  String get removeImage => 'إزالة الصورة';
+
+  @override
+  String get imageUploaded => 'تم رفع الصورة بنجاح.';
+
+  @override
+  String get imageUploadHint => 'صور PNG أو JPEG أو WebP بحد أقصى 5 ميجابايت.';
+
+  @override
+  String get invalidImageFile => 'اختر صورة صحيحة بصيغة PNG أو JPEG أو WebP.';
+
+  @override
+  String get mathHelperTitle => 'مساعد المعادلات (LaTeX)';
+
+  @override
+  String get mathPreview => 'معاينة المعادلة';
+
+  @override
+  String get mathHelperHint =>
+      'اكتب المعادلات داخل \$...\$ أو معادلات مستقلة داخل \$\$...\$\$.';
+
+  @override
+  String get importContextTitle =>
+      'سياق الاستيراد الافتراضي (اختياري — يغنيك عن كتابة UUID في الملف)';
+
+  @override
+  String get downloadCsvTemplate => 'تحميل قالب CSV';
+
+  @override
+  String get downloadJsonTemplate => 'تحميل قالب JSON';
+
+  @override
+  String templateDownloaded(String name) {
+    return 'تم حفظ القالب: $name';
+  }
+
+  @override
+  String get templateCopied => 'تم نسخ القالب إلى الحافظة.';
+
+  @override
+  String get chooseImportFile => 'اختيار ملف CSV أو JSON';
+
+  @override
+  String get noImportFileSelected => 'لم يتم اختيار ملف بعد.';
+
+  @override
+  String get importDefaultStatus => 'حالة النشر الافتراضية';
+
+  @override
+  String importReadyFile(String name) {
+    return 'الملف المختار: $name';
+  }
+
+  @override
+  String get allLessons => 'كل الدروس';
+
+  @override
+  String get assessmentKind => 'نوع التقييم';
+
+  @override
+  String get allAssessmentKinds => 'كل أنواع التقييم';
+
+  @override
+  String get assessmentLessonQuiz => 'اختبار درس';
+
+  @override
+  String get assessmentUnitExam => 'امتحان وحدة';
+
+  @override
+  String get assessmentMonthlyExam => 'امتحان شهر';
+
+  @override
+  String get assessmentMidtermExam => 'امتحان منتصف الترم';
+
+  @override
+  String get assessmentFinalExam => 'امتحان آخر الترم';
+
+  @override
+  String get assessmentComprehensiveMock => 'امتحان شامل (ثانوية عامة)';
+
+  @override
+  String get quizEndsAtLabel => 'موعد إغلاق الاختبار';
+
+  @override
+  String get quizEndsAtNone => 'بدون موعد إغلاق';
+
+  @override
+  String get quizEndsAtPick => 'تحديد وقت الإغلاق';
+
+  @override
+  String get quizEndsAtClear => 'مسح وقت الإغلاق';
+
+  @override
+  String get quizEndsBeforeStarts => 'يجب أن يكون موعد الإغلاق بعد موعد البدء.';
+
+  @override
+  String get maxAttemptsLabel => 'الحد الأقصى للمحاولات (فارغ لغير محدود)';
+
+  @override
+  String get unlimitedAttempts => 'غير محدود';
+
+  @override
+  String attemptsLimitDisplay(int count) {
+    return 'حد أقصى $count محاولات';
+  }
+
+  @override
+  String get reviewPolicyLabel => 'سياسة مراجعة الإجابات';
+
+  @override
+  String get reviewPolicyImmediate => 'إظهار الإجابات فورًا';
+
+  @override
+  String get reviewPolicyAfterClose => 'إظهار الإجابات بعد الإغلاق';
+
+  @override
+  String get reviewPolicyScoreOnly => 'الدرجة فقط (إخفاء الإجابات)';
+
+  @override
+  String get examAcademicTargeting => 'الاستهداف الأكاديمي (اختياري)';
+
+  @override
+  String get generateBlueprint => 'توليد ورقة امتحان (Blueprint)';
+
+  @override
+  String get blueprintDialogTitle => 'مولّد ورقة الامتحان (Blueprint)';
+
+  @override
+  String get blueprintDialogSubtitle =>
+      'اختر الأسئلة تلقائيًا حسب الصعوبة أو المستوى المعرفي أو النوع مع الحفاظ على القطع المشتركة متجمعة.';
+
+  @override
+  String get blueprintEasyCount => 'أسئلة سهلة';
+
+  @override
+  String get blueprintMediumCount => 'أسئلة متوسطة';
+
+  @override
+  String get blueprintHardCount => 'أسئلة صعبة';
+
+  @override
+  String get blueprintCognitiveQuotas => 'حصص المستويات المعرفية (اختياري)';
+
+  @override
+  String get blueprintTypeQuotas => 'حصص أنواع الأسئلة (اختياري)';
+
+  @override
+  String get blueprintKeepPassagesTogether =>
+      'إبقاء أسئلة القطعة الواحدة متجمعة';
+
+  @override
+  String get blueprintPublishedOnly => 'الأسئلة المنشورة فقط';
+
+  @override
+  String get blueprintGenerateAction => 'توليد الاختيار';
+
+  @override
+  String blueprintSummary(int count, String marks) {
+    return 'تم اختيار $count سؤالًا ($marks درجة)';
+  }
+
+  @override
+  String blueprintShortfallWarning(String key, int requested, int selected) {
+    return 'عجز في $key: المطلوب $requested، المختار $selected';
+  }
+
+  @override
+  String get blueprintZeroQuotaError =>
+      'حدد سؤالًا واحدًا على الأقل في الصعوبة أو المستوى المعرفي أو النوع.';
+
+  @override
+  String get blueprintNoMatchingQuestions =>
+      'لا توجد أسئلة مطابقة لمعايير ورقة الامتحان.';
+
+  @override
+  String blueprintAppliedMessage(int count, String marks) {
+    return 'تم تطبيق $count سؤالًا من الورقة ($marks درجة).';
+  }
+
+  @override
+  String get notificationsSegmentAudience => 'شريحة أكاديمية';
+
+  @override
+  String get notificationsSegmentHint =>
+      'اختر معيارًا أكاديميًا واحدًا على الأقل (المسار، المرحلة، الصف، الشعبة، أو العام الدراسي).';
+
+  @override
+  String get notificationsSegmentRequired =>
+      'اختر فلترًا أكاديميًا واحدًا على الأقل للشريحة المستهدفة.';
+
+  @override
+  String get dashboardAcademicFilters => 'الفلاتر الأكاديمية';
+
+  @override
+  String get examPassRate => 'نسبة النجاح في الامتحانات';
+
+  @override
+  String get averageExamScore => 'متوسط درجات الامتحانات';
+
+  @override
+  String get stageBreakdownTitle => 'الأداء حسب المرحلة الدراسية';
+
+  @override
+  String get trackBreakdownTitle => 'الطلاب حسب المسار التعليمي';
+
+  @override
+  String get assessmentKindBreakdownTitle => 'الامتحانات حسب نوع التقييم';
+
+  @override
+  String get noBreakdownData => 'لا توجد بيانات تفصيلية متاحة للفلاتر الحالية.';
+
+  @override
+  String activeStudentsShort(int active, int total) {
+    return '$active / $total نشط';
+  }
+
+  @override
+  String attemptsCountShort(int count) {
+    return '$count محاولة';
+  }
+
+  @override
+  String passRateShort(String rate) {
+    return 'النجاح: $rate%';
+  }
+
+  @override
+  String avgScoreShort(String score) {
+    return 'المتوسط: $score%';
+  }
+
+  @override
+  String get notAvailableShort => 'غير متاح';
 }

@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from app.api.dependencies import get_catalog_service, require_admin
 from app.modules.auth.entities import Principal
 from app.modules.catalog.schemas import (
+    AcademicStream,
+    AcademicTerm,
     CategoryAdmin,
     CategoryAdminPage,
     CategoryCreate,
@@ -19,7 +21,14 @@ from app.modules.catalog.schemas import (
     ContentCreate,
     ContentKind,
     ContentUpdate,
+    EducationStage,
+    EducationTrack,
+    GradeLevelAdmin,
+    GradeLevelAdminPage,
+    GradeLevelCreate,
+    GradeLevelUpdate,
     PublicationStatus,
+    ResourceType,
     SubjectAdmin,
     SubjectAdminPage,
     SubjectCreate,
@@ -32,6 +41,48 @@ AdminPrincipal = Annotated[Principal, Depends(require_admin)]
 CatalogDependency = Annotated[CatalogService, Depends(get_catalog_service)]
 
 
+@router.get("/grade-levels", response_model=GradeLevelAdminPage)
+async def list_grade_levels(
+    _principal: AdminPrincipal,
+    service: CatalogDependency,
+    cursor: Annotated[str | None, Query(max_length=100)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    stage: EducationStage | None = None,
+    q: Annotated[str | None, Query(min_length=1, max_length=120)] = None,
+    publication_status: PublicationStatus | None = None,
+) -> GradeLevelAdminPage:
+    return await service.admin_list_grade_levels(
+        cursor=cursor, limit=limit, stage=stage, query=q, status=publication_status
+    )
+
+
+@router.post(
+    "/grade-levels", response_model=GradeLevelAdmin, status_code=status.HTTP_201_CREATED
+)
+async def create_grade_level(
+    request: GradeLevelCreate, _principal: AdminPrincipal, service: CatalogDependency
+) -> GradeLevelAdmin:
+    return await service.create_grade_level(request)
+
+
+@router.patch("/grade-levels/{grade_level_id}", response_model=GradeLevelAdmin)
+async def update_grade_level(
+    grade_level_id: UUID,
+    request: GradeLevelUpdate,
+    _principal: AdminPrincipal,
+    service: CatalogDependency,
+) -> GradeLevelAdmin:
+    return await service.update_grade_level(grade_level_id, request)
+
+
+@router.delete("/grade-levels/{grade_level_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_grade_level(
+    grade_level_id: UUID, _principal: AdminPrincipal, service: CatalogDependency
+) -> Response:
+    await service.delete_grade_level(grade_level_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/subjects", response_model=SubjectAdminPage)
 async def list_subjects(
     _principal: AdminPrincipal,
@@ -40,9 +91,24 @@ async def list_subjects(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     q: Annotated[str | None, Query(min_length=1, max_length=160)] = None,
     publication_status: PublicationStatus | None = None,
+    stage: EducationStage | None = None,
+    grade_level_id: UUID | None = None,
+    education_track: EducationTrack | None = None,
+    stream: AcademicStream | None = None,
+    term: AcademicTerm | None = None,
+    academic_year: Annotated[str | None, Query(max_length=16)] = None,
 ) -> SubjectAdminPage:
     return await service.admin_list_subjects(
-        cursor=cursor, limit=limit, query=q, status=publication_status
+        cursor=cursor,
+        limit=limit,
+        query=q,
+        status=publication_status,
+        stage=stage,
+        grade_level_id=grade_level_id,
+        education_track=education_track,
+        stream=stream,
+        term=term,
+        academic_year=academic_year,
     )
 
 
@@ -115,13 +181,19 @@ async def list_chapters(
     _principal: AdminPrincipal,
     service: CatalogDependency,
     subject_id: UUID | None = None,
+    term: AcademicTerm | None = None,
     cursor: Annotated[str | None, Query(max_length=100)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     q: Annotated[str | None, Query(min_length=1, max_length=160)] = None,
     publication_status: PublicationStatus | None = None,
 ) -> ChapterAdminPage:
     return await service.admin_list_chapters(
-        subject_id=subject_id, cursor=cursor, limit=limit, query=q, status=publication_status
+        subject_id=subject_id,
+        cursor=cursor,
+        limit=limit,
+        query=q,
+        status=publication_status,
+        term=term,
     )
 
 
@@ -155,8 +227,16 @@ async def list_content(
     _principal: AdminPrincipal,
     service: CatalogDependency,
     kind: ContentKind | None = None,
+    resource_type: ResourceType | None = None,
     subject_id: UUID | None = None,
+    chapter_id: UUID | None = None,
     category_id: UUID | None = None,
+    stage: EducationStage | None = None,
+    grade_level_id: UUID | None = None,
+    education_track: EducationTrack | None = None,
+    stream: AcademicStream | None = None,
+    term: AcademicTerm | None = None,
+    academic_year: Annotated[str | None, Query(max_length=16)] = None,
     q: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
     publication_status: PublicationStatus | None = None,
     cursor: Annotated[str | None, Query(max_length=100)] = None,
@@ -166,10 +246,18 @@ async def list_content(
         cursor=cursor,
         limit=limit,
         kind=kind,
+        resource_type=resource_type,
         subject_id=subject_id,
+        chapter_id=chapter_id,
         category_id=category_id,
         query=q,
         status=publication_status,
+        stage=stage,
+        grade_level_id=grade_level_id,
+        education_track=education_track,
+        stream=stream,
+        term=term,
+        academic_year=academic_year,
     )
 
 

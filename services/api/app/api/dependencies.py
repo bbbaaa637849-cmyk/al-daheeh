@@ -242,11 +242,13 @@ def get_progress_service(
 def get_question_service(
     session: Annotated[AsyncSession, Depends(get_session)],
     catalog: Annotated[CatalogService, Depends(get_catalog_service)],
+    storage: Annotated[StorageProvider, Depends(get_storage)],
 ) -> QuestionService:
     return QuestionService(
         questions=QuestionRepository(session),
         catalog=catalog,
         session=session,
+        storage=storage,
     )
 
 

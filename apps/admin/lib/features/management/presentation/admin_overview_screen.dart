@@ -5,6 +5,8 @@ import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:student_admin/core/academic_structure.dart';
+import 'package:student_admin/features/content/presentation/admin_content_controller.dart';
 import 'package:student_admin/features/management/presentation/admin_operations_controller.dart';
 import 'package:student_admin/l10n/generated/app_localizations.dart';
 import 'package:study_design_system/design_system.dart';
@@ -22,17 +24,63 @@ final class AdminOverviewScreen extends ConsumerStatefulWidget {
 final class _AdminOverviewScreenState
     extends ConsumerState<AdminOverviewScreen> {
   late Future<AdminDashboardDto> _future;
+  List<AdminGradeLevelDto> _grades = const [];
+  String? _stage;
+  String? _gradeLevelId;
+  String? _educationTrack;
+  String? _stream;
+  String? _term;
 
   @override
   void initState() {
     super.initState();
-    _future = ref.read(adminOperationsRepositoryProvider).dashboard();
+    _future = _fetchDashboard();
+    Future.microtask(_loadGrades);
+  }
+
+  bool get _hasActiveFilters =>
+      _stage != null ||
+      _gradeLevelId != null ||
+      _educationTrack != null ||
+      _stream != null ||
+      _term != null;
+
+  Future<AdminDashboardDto> _fetchDashboard() => ref
+      .read(adminOperationsRepositoryProvider)
+      .dashboard(
+        stage: _stage,
+        gradeLevelId: _gradeLevelId,
+        educationTrack: _educationTrack,
+        stream: _stream,
+        term: _term,
+      );
+
+  Future<void> _loadGrades() async {
+    try {
+      final page = await ref
+          .read(adminContentRepositoryProvider)
+          .gradeLevels();
+      if (mounted) {
+        setState(() => _grades = page.items);
+      }
+    } on Object {
+      // Grade levels are optional for the academic filter bar.
+    }
   }
 
   Future<void> _refresh() async {
-    final next = ref.read(adminOperationsRepositoryProvider).dashboard();
+    final next = _fetchDashboard();
     setState(() => _future = next);
     await next;
+  }
+
+  void _clearFilters() {
+    _stage = null;
+    _gradeLevelId = null;
+    _educationTrack = null;
+    _stream = null;
+    _term = null;
+    _refresh();
   }
 
   @override
@@ -55,7 +103,7 @@ final class _AdminOverviewScreenState
         final data = snapshot.requireData;
         final locale = Localizations.localeOf(context).languageCode;
         final integer = NumberFormat.decimalPattern(locale);
-        final hours = NumberFormat.decimalPatternDigits(
+        final decimal = NumberFormat.decimalPatternDigits(
           locale: locale,
           decimalDigits: 1,
         );
@@ -74,7 +122,7 @@ final class _AdminOverviewScreenState
           ),
           _MetricData(
             l.studyHours,
-            hours.format(data.inventory.studyDurationSeconds / 3600),
+            decimal.format(data.inventory.studyDurationSeconds / 3600),
             Icons.schedule_outlined,
             StudyColors.cyan,
           ),
@@ -84,7 +132,30 @@ final class _AdminOverviewScreenState
             Icons.menu_book_outlined,
             StudyColors.turquoise,
           ),
+          _MetricData(
+            l.examPassRate,
+            data.examPassRate == null
+                ? l.notAvailableShort
+                : '${decimal.format(data.examPassRate!)}%',
+            Icons.verified_outlined,
+            Colors.green.shade600,
+          ),
+          _MetricData(
+            l.averageExamScore,
+            data.averageExamPercentage == null
+                ? l.notAvailableShort
+                : '${decimal.format(data.averageExamPercentage!)}%',
+            Icons.analytics_outlined,
+            Colors.deepPurple.shade400,
+          ),
         ];
+        final filteredGrades = _grades
+            .where((g) => _stage == null || g.stage == _stage)
+            .toList(growable: false);
+        final validGradeId = filteredGrades.any((g) => g.id == _gradeLevelId)
+            ? _gradeLevelId
+            : null;
+
         return RefreshIndicator(
           onRefresh: _refresh,
           child: ListView(
@@ -117,11 +188,59 @@ final class _AdminOverviewScreenState
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              _AcademicFiltersCard(
+                grades: filteredGrades,
+                stage: _stage,
+                gradeLevelId: validGradeId,
+                educationTrack: _educationTrack,
+                stream: _stream,
+                term: _term,
+                hasActiveFilters: _hasActiveFilters,
+                languageCode: locale,
+                onStageChanged: (value) {
+                  _stage = value;
+                  if (_gradeLevelId != null) {
+                    final stillValid = _grades.any(
+                      (g) =>
+                          g.id == _gradeLevelId &&
+                          (value == null || g.stage == value),
+                    );
+                    if (!stillValid) _gradeLevelId = null;
+                  }
+                  _refresh();
+                },
+                onGradeChanged: (value) {
+                  _gradeLevelId = value;
+                  if (value != null && _stage == null) {
+                    for (final g in _grades) {
+                      if (g.id == value) {
+                        _stage = g.stage;
+                        break;
+                      }
+                    }
+                  }
+                  _refresh();
+                },
+                onTrackChanged: (value) {
+                  _educationTrack = value;
+                  _refresh();
+                },
+                onStreamChanged: (value) {
+                  _stream = value;
+                  _refresh();
+                },
+                onTermChanged: (value) {
+                  _term = value;
+                  _refresh();
+                },
+                onClear: _clearFilters,
+              ),
+              const SizedBox(height: 14),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 980
-                      ? 4
+                  final columns = constraints.maxWidth >= 1060
+                      ? 3
                       : constraints.maxWidth >= 560
                       ? 2
                       : 1;
@@ -142,6 +261,41 @@ final class _AdminOverviewScreenState
               ),
               const SizedBox(height: 14),
               _WeeklyActivityCard(days: data.dailyActivity),
+              const SizedBox(height: 14),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 820;
+                  final stageCard = _StageBreakdownCard(
+                    items: data.stageBreakdown,
+                    decimal: decimal,
+                  );
+                  final trackCard = _TrackBreakdownCard(
+                    items: data.trackBreakdown,
+                  );
+                  if (!wide) {
+                    return Column(
+                      children: [
+                        stageCard,
+                        const SizedBox(height: 14),
+                        trackCard,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: stageCard),
+                      const SizedBox(width: 14),
+                      Expanded(flex: 2, child: trackCard),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+              _AssessmentKindBreakdownCard(
+                items: data.assessmentKindBreakdown,
+                decimal: decimal,
+              ),
               const SizedBox(height: 14),
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -172,6 +326,494 @@ final class _AdminOverviewScreenState
           ),
         );
       },
+    );
+  }
+}
+
+final class _AcademicFiltersCard extends StatelessWidget {
+  const _AcademicFiltersCard({
+    required this.grades,
+    required this.stage,
+    required this.gradeLevelId,
+    required this.educationTrack,
+    required this.stream,
+    required this.term,
+    required this.hasActiveFilters,
+    required this.languageCode,
+    required this.onStageChanged,
+    required this.onGradeChanged,
+    required this.onTrackChanged,
+    required this.onStreamChanged,
+    required this.onTermChanged,
+    required this.onClear,
+  });
+
+  final List<AdminGradeLevelDto> grades;
+  final String? stage;
+  final String? gradeLevelId;
+  final String? educationTrack;
+  final String? stream;
+  final String? term;
+  final bool hasActiveFilters;
+  final String languageCode;
+  final ValueChanged<String?> onStageChanged;
+  final ValueChanged<String?> onGradeChanged;
+  final ValueChanged<String?> onTrackChanged;
+  final ValueChanged<String?> onStreamChanged;
+  final ValueChanged<String?> onTermChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.tune_rounded, size: 18),
+                    const SizedBox(width: 8),
+                    Text(
+                      l.dashboardAcademicFilters,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                if (hasActiveFilters)
+                  TextButton.icon(
+                    onPressed: onClear,
+                    icon: const Icon(Icons.clear_all_rounded, size: 18),
+                    label: Text(l.clearFilters),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                _FilterDropdown(
+                  width: 170,
+                  label: l.stage,
+                  value: stage,
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(l.allStages)),
+                    for (final item in kEgyptianStages)
+                      DropdownMenuItem(
+                        value: item,
+                        child: Text(stageLabel(l, item)),
+                      ),
+                  ],
+                  onChanged: onStageChanged,
+                ),
+                _FilterDropdown(
+                  width: 185,
+                  label: l.gradeLevel,
+                  value: gradeLevelId,
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(l.allGrades)),
+                    for (final item in grades)
+                      DropdownMenuItem(
+                        value: item.id,
+                        child: Text(gradeLevelLabel(item, languageCode)),
+                      ),
+                  ],
+                  onChanged: onGradeChanged,
+                ),
+                _FilterDropdown(
+                  width: 170,
+                  label: l.educationTrack,
+                  value: educationTrack,
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(l.allTracks)),
+                    for (final item in kEgyptianTracks)
+                      DropdownMenuItem(
+                        value: item,
+                        child: Text(trackLabel(l, item)),
+                      ),
+                  ],
+                  onChanged: onTrackChanged,
+                ),
+                _FilterDropdown(
+                  width: 170,
+                  label: l.stream,
+                  value: stream,
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(l.allStreams)),
+                    for (final item in kEgyptianStreams)
+                      DropdownMenuItem(
+                        value: item,
+                        child: Text(streamLabel(l, item)),
+                      ),
+                  ],
+                  onChanged: onStreamChanged,
+                ),
+                _FilterDropdown(
+                  width: 145,
+                  label: l.term,
+                  value: term,
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(l.allTerms)),
+                    for (final item in kEgyptianTerms)
+                      DropdownMenuItem(
+                        value: item,
+                        child: Text(termLabel(l, item)),
+                      ),
+                  ],
+                  onChanged: onTermChanged,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class _FilterDropdown extends StatelessWidget {
+  const _FilterDropdown({
+    required this.width,
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  final double width;
+  final String label;
+  final String? value;
+  final List<DropdownMenuItem<String?>> items;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: DropdownButtonFormField<String?>(
+        key: ValueKey('overview-$label-$value'),
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: label,
+          border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 10,
+            vertical: 8,
+          ),
+        ),
+        items: items,
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+final class _StageBreakdownCard extends StatelessWidget {
+  const _StageBreakdownCard({required this.items, required this.decimal});
+
+  final List<AdminStageBreakdownDto> items;
+  final NumberFormat decimal;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.stageBreakdownTitle,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  l.noBreakdownData,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              for (final item in items) ...[
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            stageLabel(l, item.stage),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            l.activeStudentsShort(
+                              item.activeStudents,
+                              item.totalStudents,
+                            ),
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          minHeight: 7,
+                          value: item.totalStudents == 0
+                              ? 0
+                              : (item.activeStudents / item.totalStudents)
+                                    .clamp(0.0, 1.0),
+                          color: StudyColors.royalBlue,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            l.attemptsCountShort(item.completedQuizzes),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                          if (item.averageExamPercentage != null)
+                            Text(
+                              l.avgScoreShort(
+                                decimal.format(item.averageExamPercentage!),
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          if (item.examPassRate != null)
+                            Text(
+                              l.passRateShort(
+                                decimal.format(item.examPassRate!),
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: Colors.green.shade700),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class _TrackBreakdownCard extends StatelessWidget {
+  const _TrackBreakdownCard({required this.items});
+
+  final List<AdminTrackBreakdownDto> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final totalAll = items.fold<int>(0, (sum, item) => sum + item.totalStudents);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.trackBreakdownTitle,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  l.noBreakdownData,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              for (final item in items)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            trackLabel(l, item.educationTrack),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            l.activeStudentsShort(
+                              item.activeStudents,
+                              item.totalStudents,
+                            ),
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          minHeight: 7,
+                          value: totalAll == 0
+                              ? 0
+                              : (item.totalStudents / totalAll).clamp(0.0, 1.0),
+                          color: StudyColors.turquoise,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class _AssessmentKindBreakdownCard extends StatelessWidget {
+  const _AssessmentKindBreakdownCard({
+    required this.items,
+    required this.decimal,
+  });
+
+  final List<AdminAssessmentKindBreakdownDto> items;
+  final NumberFormat decimal;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.assessmentKindBreakdownTitle,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  l.noBreakdownData,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final item in items)
+                    Container(
+                      width: 240,
+                      padding: const EdgeInsetsDirectional.all(12),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            assessmentKindLabel(l, item.assessmentKind),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${item.quizzes} ${l.quizzes} • '
+                            '${l.attemptsCountShort(item.completedAttempts)}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                          if (item.averagePercentage != null ||
+                              item.passRate != null) ...[
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 10,
+                              children: [
+                                if (item.averagePercentage != null)
+                                  Text(
+                                    l.avgScoreShort(
+                                      decimal.format(item.averagePercentage!),
+                                    ),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.labelMedium,
+                                  ),
+                                if (item.passRate != null)
+                                  Text(
+                                    l.passRateShort(
+                                      decimal.format(item.passRate!),
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: Colors.green.shade700,
+                                        ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -457,17 +1099,17 @@ final class _QuickActions extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: onNavigate == null ? null : () => onNavigate!(9),
+              onPressed: onNavigate == null ? null : () => onNavigate!(10),
               icon: const Icon(Icons.picture_as_pdf_outlined),
               label: Text(l.uploadPdf),
             ),
             OutlinedButton.icon(
-              onPressed: onNavigate == null ? null : () => onNavigate!(11),
+              onPressed: onNavigate == null ? null : () => onNavigate!(12),
               icon: const Icon(Icons.add_circle_outline),
               label: Text(l.createQuizAction),
             ),
             OutlinedButton.icon(
-              onPressed: onNavigate == null ? null : () => onNavigate!(13),
+              onPressed: onNavigate == null ? null : () => onNavigate!(14),
               icon: const Icon(Icons.campaign_outlined),
               label: Text(l.sendAnnouncementAction),
             ),
@@ -543,7 +1185,7 @@ final class _OverviewSkeleton extends StatelessWidget {
         spacing: 12,
         runSpacing: 12,
         children: [
-          for (var index = 0; index < 4; index++)
+          for (var index = 0; index < 6; index++)
             SizedBox(
               width: 210,
               height: 108,

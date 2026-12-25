@@ -426,12 +426,24 @@ final class ApiClient {
     String? displayName,
     String? preferredUiLocale,
     String? preferredContentLocale,
+    String? educationTrack,
+    String? stage,
+    String? gradeLevelId,
+    String? stream,
+    String? academicYear,
+    bool clearAcademicProfile = false,
   }) async {
     final body = <String, Object?>{
       if (displayName != null) 'display_name': displayName,
       if (preferredUiLocale != null) 'preferred_ui_locale': preferredUiLocale,
       if (preferredContentLocale != null)
         'preferred_content_locale': preferredContentLocale,
+      if (educationTrack != null) 'education_track': educationTrack,
+      if (stage != null) 'stage': stage,
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+      if (stream != null) 'stream': stream,
+      if (academicYear != null) 'academic_year': academicYear,
+      if (clearAcademicProfile) 'clear_academic_profile': true,
     };
     final response = await _request(
       'PATCH',
@@ -516,14 +528,44 @@ final class ApiClient {
     }
   }
 
+  Future<GradeLevelPageDto> listGradeLevels({
+    required String locale,
+    String? stage,
+    int limit = 50,
+    String? cursor,
+  }) async {
+    final response = await _getWithQuery('grade-levels', {
+      'locale': locale,
+      'limit': '$limit',
+      if (stage != null) 'stage': stage,
+      if (cursor != null) 'cursor': cursor,
+    });
+    return GradeLevelPageDto.fromJson(_decodeObject(response.body));
+  }
+
   Future<NamedItemPage> listSubjects({
     required String locale,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
     int limit = 25,
     String? cursor,
   }) {
     return _listNamedItems(
       'subjects',
       locale: locale,
+      extraParams: {
+        if (stage != null) 'stage': stage,
+        if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+        if (educationTrack != null) 'education_track': educationTrack,
+        if (stream != null) 'stream': stream,
+        if (term != null) 'term': term,
+        if (academicYear != null && academicYear.trim().isNotEmpty)
+          'academic_year': academicYear.trim(),
+      },
       limit: limit,
       cursor: cursor,
     );
@@ -545,12 +587,16 @@ final class ApiClient {
   Future<NamedItemPage> listChapters({
     required String subjectId,
     required String locale,
+    String? term,
     int limit = 25,
     String? cursor,
   }) {
     return _listNamedItems(
       'subjects/$subjectId/chapters',
       locale: locale,
+      extraParams: {
+        if (term != null) 'term': term,
+      },
       limit: limit,
       cursor: cursor,
     );
@@ -559,9 +605,16 @@ final class ApiClient {
   Future<ContentPage> listContent({
     required String locale,
     String? kind,
+    String? resourceType,
     String? subjectId,
     String? chapterId,
     String? categoryId,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
     String? query,
     int limit = 25,
     String? cursor,
@@ -570,9 +623,17 @@ final class ApiClient {
       'locale': locale,
       'limit': '$limit',
       if (kind != null) 'kind': kind,
+      if (resourceType != null) 'resource_type': resourceType,
       if (subjectId != null) 'subject_id': subjectId,
       if (chapterId != null) 'chapter_id': chapterId,
       if (categoryId != null) 'category_id': categoryId,
+      if (stage != null) 'stage': stage,
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+      if (educationTrack != null) 'education_track': educationTrack,
+      if (stream != null) 'stream': stream,
+      if (term != null) 'term': term,
+      if (academicYear != null && academicYear.trim().isNotEmpty)
+        'academic_year': academicYear.trim(),
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (cursor != null) 'cursor': cursor,
     };
@@ -596,8 +657,12 @@ final class ApiClient {
     String? subjectId,
     String? chapterId,
     String? lessonId,
+    String? groupId,
     String? difficulty,
     String? questionType,
+    String? cognitiveLevel,
+    String? term,
+    int? examYear,
     int limit = 25,
     String? cursor,
   }) async {
@@ -607,11 +672,24 @@ final class ApiClient {
       if (subjectId != null) 'subject_id': subjectId,
       if (chapterId != null) 'chapter_id': chapterId,
       if (lessonId != null) 'lesson_id': lessonId,
+      if (groupId != null) 'group_id': groupId,
       if (difficulty != null) 'difficulty': difficulty,
       if (questionType != null) 'question_type': questionType,
+      if (cognitiveLevel != null) 'cognitive_level': cognitiveLevel,
+      if (term != null) 'term': term,
+      if (examYear != null) 'exam_year': '$examYear',
       if (cursor != null) 'cursor': cursor,
     });
     return QuestionPageDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<Uint8List> downloadQuestionMedia(String mediaId) async {
+    final response = await _request(
+      'GET',
+      'questions/media/$mediaId/content',
+      authenticated: true,
+    );
+    return response.bodyBytes;
   }
 
   Future<QuestionDto> getQuestion(
@@ -650,6 +728,12 @@ final class ApiClient {
     required String locale,
     String? subjectId,
     String? chapterId,
+    String? assessmentKind,
+    String? term,
+    String? academicYear,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
     String? status,
     String? query,
     int limit = 25,
@@ -660,6 +744,13 @@ final class ApiClient {
       'limit': '$limit',
       if (subjectId != null) 'subject_id': subjectId,
       if (chapterId != null) 'chapter_id': chapterId,
+      if (assessmentKind != null) 'assessment_kind': assessmentKind,
+      if (term != null) 'term': term,
+      if (academicYear != null && academicYear.trim().isNotEmpty)
+        'academic_year': academicYear.trim(),
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+      if (educationTrack != null) 'education_track': educationTrack,
+      if (stream != null) 'stream': stream,
       if (status != null) 'status': status,
       if (query != null && query.isNotEmpty) 'q': query,
       if (cursor != null) 'cursor': cursor,
@@ -1028,12 +1119,27 @@ final class ApiClient {
     return _downloadPdf(fileId);
   }
 
-  Future<AdminDashboardDto> getAdminDashboard() async {
-    final response = await _request(
-      'GET',
-      'admin/dashboard',
-      authenticated: true,
-    );
+  Future<AdminDashboardDto> getAdminDashboard({
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+  }) async {
+    final params = <String, String>{
+      if (stage != null) 'stage': stage,
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+      if (educationTrack != null) 'education_track': educationTrack,
+      if (stream != null) 'stream': stream,
+      if (term != null) 'term': term,
+    };
+    final response = params.isEmpty
+        ? await _request(
+            'GET',
+            'admin/dashboard',
+            authenticated: true,
+          )
+        : await _getWithQuery('admin/dashboard', params);
     return AdminDashboardDto.fromJson(_decodeObject(response.body));
   }
 
@@ -1041,6 +1147,11 @@ final class ApiClient {
     String? role,
     String? accountStatus,
     String? query,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? academicYear,
     String? cursor,
     int limit = 25,
   }) async {
@@ -1049,6 +1160,12 @@ final class ApiClient {
       if (role != null) 'role': role,
       if (accountStatus != null) 'account_status': accountStatus,
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      if (stage != null) 'stage': stage,
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+      if (educationTrack != null) 'education_track': educationTrack,
+      if (stream != null) 'stream': stream,
+      if (academicYear != null && academicYear.trim().isNotEmpty)
+        'academic_year': academicYear.trim(),
       if (cursor != null) 'cursor': cursor,
     });
     return AdminUserPageDto.fromJson(_decodeObject(response.body));
@@ -1071,6 +1188,11 @@ final class ApiClient {
     required String role,
     String preferredUiLocale = 'en',
     String preferredContentLocale = 'en',
+    String? educationTrack,
+    String? stage,
+    String? gradeLevelId,
+    String? stream,
+    String? academicYear,
   }) async {
     final response = await _request(
       'POST',
@@ -1084,6 +1206,12 @@ final class ApiClient {
         'role': role,
         'preferred_ui_locale': preferredUiLocale,
         'preferred_content_locale': preferredContentLocale,
+        if (educationTrack != null) 'education_track': educationTrack,
+        if (stage != null) 'stage': stage,
+        if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+        if (stream != null) 'stream': stream,
+        if (academicYear != null && academicYear.trim().isNotEmpty)
+          'academic_year': academicYear.trim(),
       },
     );
     return AuthenticatedUser.fromJson(_decodeObject(response.body));
@@ -1095,6 +1223,12 @@ final class ApiClient {
     String? displayName,
     String? status,
     String? role,
+    String? educationTrack,
+    String? stage,
+    String? gradeLevelId,
+    String? stream,
+    String? academicYear,
+    bool clearAcademicProfile = false,
   }) async {
     final response = await _request(
       'PATCH',
@@ -1105,6 +1239,12 @@ final class ApiClient {
         if (displayName != null) 'display_name': displayName,
         if (status != null) 'status': status,
         if (role != null) 'role': role,
+        if (educationTrack != null) 'education_track': educationTrack,
+        if (stage != null) 'stage': stage,
+        if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+        if (stream != null) 'stream': stream,
+        if (academicYear != null) 'academic_year': academicYear,
+        if (clearAcademicProfile) 'clear_academic_profile': true,
       },
     );
     return AuthenticatedUser.fromJson(_decodeObject(response.body));
@@ -1131,11 +1271,91 @@ final class ApiClient {
     );
   }
 
+  Future<AdminGradeLevelPageDto> listAdminGradeLevels({
+    String? stage,
+    String? query,
+    String? status,
+    int limit = 100,
+    String? cursor,
+  }) async {
+    final response = await _getWithQuery('admin/grade-levels', {
+      'limit': '$limit',
+      if (stage != null) 'stage': stage,
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      if (status != null) 'publication_status': status,
+      if (cursor != null) 'cursor': cursor,
+    });
+    return AdminGradeLevelPageDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<AdminGradeLevelDto> createAdminGradeLevel({
+    required String code,
+    required String stage,
+    required int gradeNumber,
+    required String nameEn,
+    required String nameAr,
+    String status = 'published',
+    int sortOrder = 0,
+  }) async {
+    final response = await _request(
+      'POST',
+      'admin/grade-levels',
+      authenticated: true,
+      body: {
+        'code': code,
+        'stage': stage,
+        'grade_number': gradeNumber,
+        'name_en': nameEn,
+        'name_ar': nameAr,
+        'status': status,
+        'sort_order': sortOrder,
+      },
+    );
+    return AdminGradeLevelDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<AdminGradeLevelDto> updateAdminGradeLevel(
+    String id, {
+    String? code,
+    String? stage,
+    int? gradeNumber,
+    String? nameEn,
+    String? nameAr,
+    String? status,
+    int? sortOrder,
+  }) async {
+    final response = await _request(
+      'PATCH',
+      'admin/grade-levels/$id',
+      authenticated: true,
+      body: {
+        if (code != null) 'code': code,
+        if (stage != null) 'stage': stage,
+        if (gradeNumber != null) 'grade_number': gradeNumber,
+        if (nameEn != null) 'name_en': nameEn,
+        if (nameAr != null) 'name_ar': nameAr,
+        if (status != null) 'status': status,
+        if (sortOrder != null) 'sort_order': sortOrder,
+      },
+    );
+    return AdminGradeLevelDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<void> deleteAdminGradeLevel(String id) async {
+    await _request('DELETE', 'admin/grade-levels/$id', authenticated: true);
+  }
+
   Future<AdminNamedItemPage> listAdminSubjects({
     int limit = 100,
     String? cursor,
     String? query,
     String? status,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
   }) {
     return _listAdminNamedItems(
       'admin/subjects',
@@ -1143,6 +1363,15 @@ final class ApiClient {
       cursor: cursor,
       query: query,
       status: status,
+      extraParams: {
+        if (stage != null) 'stage': stage,
+        if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+        if (educationTrack != null) 'education_track': educationTrack,
+        if (stream != null) 'stream': stream,
+        if (term != null) 'term': term,
+        if (academicYear != null && academicYear.trim().isNotEmpty)
+          'academic_year': academicYear.trim(),
+      },
     );
   }
 
@@ -1163,6 +1392,7 @@ final class ApiClient {
 
   Future<AdminNamedItemPage> listAdminChapters({
     String? subjectId,
+    String? term,
     int limit = 100,
     String? cursor,
     String? query,
@@ -1175,6 +1405,9 @@ final class ApiClient {
       cursor: cursor,
       query: query,
       status: status,
+      extraParams: {
+        if (term != null) 'term': term,
+      },
     );
   }
 
@@ -1182,12 +1415,14 @@ final class ApiClient {
     required List<NamedTranslationInput> translations,
     String status = 'draft',
     int sortOrder = 0,
+    List<SubjectAcademicMappingInput>? academicMappings,
   }) {
     return _createAdminNamedItem(
       'admin/subjects',
       translations: translations,
       status: status,
       sortOrder: sortOrder,
+      academicMappings: academicMappings,
     );
   }
 
@@ -1209,6 +1444,7 @@ final class ApiClient {
     required List<NamedTranslationInput> translations,
     String status = 'draft',
     int sortOrder = 0,
+    String? term,
   }) {
     return _createAdminNamedItem(
       'admin/chapters',
@@ -1216,6 +1452,7 @@ final class ApiClient {
       status: status,
       sortOrder: sortOrder,
       subjectId: subjectId,
+      term: term,
     );
   }
 
@@ -1226,6 +1463,9 @@ final class ApiClient {
     String? subjectId,
     String? status,
     int? sortOrder,
+    List<SubjectAcademicMappingInput>? academicMappings,
+    String? term,
+    bool clearTerm = false,
   }) async {
     final response = await _request(
       'PATCH',
@@ -1237,6 +1477,11 @@ final class ApiClient {
         if (subjectId != null) 'subject_id': subjectId,
         if (status != null) 'status': status,
         if (sortOrder != null) 'sort_order': sortOrder,
+        if (academicMappings != null)
+          'academic_mappings':
+              academicMappings.map((item) => item.toJson()).toList(),
+        if (term != null) 'term': term,
+        if (clearTerm) 'clear_term': true,
       },
     );
     return AdminNamedItem.fromJson(_decodeObject(response.body));
@@ -1251,8 +1496,16 @@ final class ApiClient {
 
   Future<AdminContentPage> listAdminContent({
     String? kind,
+    String? resourceType,
     String? subjectId,
+    String? chapterId,
     String? categoryId,
+    String? stage,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
+    String? term,
+    String? academicYear,
     String? query,
     String? status,
     int limit = 100,
@@ -1261,8 +1514,17 @@ final class ApiClient {
     final response = await _getWithQuery('admin/content', {
       'limit': '$limit',
       if (kind != null) 'kind': kind,
+      if (resourceType != null) 'resource_type': resourceType,
       if (subjectId != null) 'subject_id': subjectId,
+      if (chapterId != null) 'chapter_id': chapterId,
       if (categoryId != null) 'category_id': categoryId,
+      if (stage != null) 'stage': stage,
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+      if (educationTrack != null) 'education_track': educationTrack,
+      if (stream != null) 'stream': stream,
+      if (term != null) 'term': term,
+      if (academicYear != null && academicYear.trim().isNotEmpty)
+        'academic_year': academicYear.trim(),
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (status != null) 'publication_status': status,
       if (cursor != null) 'cursor': cursor,
@@ -1272,22 +1534,35 @@ final class ApiClient {
 
   Future<AdminQuestionPageDto> listAdminQuestions({
     String? query,
+    String? gradeLevelId,
     String? subjectId,
     String? chapterId,
     String? lessonId,
+    String? groupId,
     String? difficulty,
     String? questionType,
+    String? cognitiveLevel,
+    String? term,
+    int? examYear,
+    String? sourceTag,
     String? publicationStatus,
     int limit = 50,
     String? cursor,
   }) async {
     final response = await _getWithQuery('admin/questions', {
       'limit': '$limit',
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
       if (subjectId != null) 'subject_id': subjectId,
       if (chapterId != null) 'chapter_id': chapterId,
       if (lessonId != null) 'lesson_id': lessonId,
+      if (groupId != null) 'group_id': groupId,
       if (difficulty != null) 'difficulty': difficulty,
       if (questionType != null) 'question_type': questionType,
+      if (cognitiveLevel != null) 'cognitive_level': cognitiveLevel,
+      if (term != null) 'term': term,
+      if (examYear != null) 'exam_year': '$examYear',
+      if (sourceTag != null && sourceTag.trim().isNotEmpty)
+        'source_tag': sourceTag.trim(),
       if (publicationStatus != null) 'publication_status': publicationStatus,
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (cursor != null) 'cursor': cursor,
@@ -1341,20 +1616,125 @@ final class ApiClient {
     required String format,
     required String locale,
     required String content,
+    String? defaultSubjectId,
+    String? defaultChapterId,
+    String? defaultLessonId,
+    String? defaultGroupId,
+    String? defaultTerm,
+    String? defaultStatus,
+    String? defaultSourceTag,
+    int? defaultExamYear,
   }) async {
     final response = await _request(
       'POST',
       'admin/questions/import',
       authenticated: true,
-      body: {'format': format, 'locale': locale, 'content': content},
+      body: {
+        'format': format,
+        'locale': locale,
+        'content': content,
+        if (defaultSubjectId != null) 'default_subject_id': defaultSubjectId,
+        if (defaultChapterId != null) 'default_chapter_id': defaultChapterId,
+        if (defaultLessonId != null) 'default_lesson_id': defaultLessonId,
+        if (defaultGroupId != null) 'default_group_id': defaultGroupId,
+        if (defaultTerm != null) 'default_term': defaultTerm,
+        if (defaultStatus != null) 'default_status': defaultStatus,
+        if (defaultSourceTag != null && defaultSourceTag.trim().isNotEmpty)
+          'default_source_tag': defaultSourceTag.trim(),
+        if (defaultExamYear != null) 'default_exam_year': defaultExamYear,
+      },
     );
     return QuestionImportResultDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<AssessmentMediaDto> uploadAdminQuestionMedia({
+    required String filename,
+    required String contentType,
+    required Uint8List bytes,
+  }) async {
+    final response = await _multipartRequest(
+      'POST',
+      'admin/questions/media',
+      filename: filename,
+      bytes: bytes,
+      contentType: MediaType.parse(contentType),
+    );
+    return AssessmentMediaDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<AdminQuestionGroupPageDto> listAdminQuestionGroups({
+    String? subjectId,
+    String? chapterId,
+    String? lessonId,
+    String? publicationStatus,
+    String? query,
+    int limit = 50,
+    String? cursor,
+  }) async {
+    final response = await _getWithQuery('admin/questions/groups', {
+      'limit': '$limit',
+      if (subjectId != null) 'subject_id': subjectId,
+      if (chapterId != null) 'chapter_id': chapterId,
+      if (lessonId != null) 'lesson_id': lessonId,
+      if (publicationStatus != null) 'publication_status': publicationStatus,
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      if (cursor != null) 'cursor': cursor,
+    });
+    return AdminQuestionGroupPageDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<AdminQuestionGroupDto> getAdminQuestionGroup(String groupId) async {
+    final response = await _request(
+      'GET',
+      'admin/questions/groups/$groupId',
+      authenticated: true,
+    );
+    return AdminQuestionGroupDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<AdminQuestionGroupDto> createAdminQuestionGroup(
+    QuestionGroupMutationInputDto input,
+  ) async {
+    final response = await _request(
+      'POST',
+      'admin/questions/groups',
+      authenticated: true,
+      body: input.toJson(),
+    );
+    return AdminQuestionGroupDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<AdminQuestionGroupDto> updateAdminQuestionGroup(
+    String groupId,
+    QuestionGroupMutationInputDto input,
+  ) async {
+    final response = await _request(
+      'PUT',
+      'admin/questions/groups/$groupId',
+      authenticated: true,
+      body: input.toJson(),
+    );
+    return AdminQuestionGroupDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<void> deleteAdminQuestionGroup(String groupId) async {
+    await _request(
+      'DELETE',
+      'admin/questions/groups/$groupId',
+      authenticated: true,
+    );
   }
 
   Future<AdminQuizPageDto> listAdminQuizzes({
     String? query,
     String? subjectId,
     String? chapterId,
+    String? assessmentKind,
+    String? term,
+    String? academicYear,
+    String? gradeLevelId,
+    String? educationTrack,
+    String? stream,
     String? publicationStatus,
     int limit = 50,
     String? cursor,
@@ -1363,11 +1743,30 @@ final class ApiClient {
       'limit': '$limit',
       if (subjectId != null) 'subject_id': subjectId,
       if (chapterId != null) 'chapter_id': chapterId,
+      if (assessmentKind != null) 'assessment_kind': assessmentKind,
+      if (term != null) 'term': term,
+      if (academicYear != null && academicYear.trim().isNotEmpty)
+        'academic_year': academicYear.trim(),
+      if (gradeLevelId != null) 'grade_level_id': gradeLevelId,
+      if (educationTrack != null) 'education_track': educationTrack,
+      if (stream != null) 'stream': stream,
       if (publicationStatus != null) 'publication_status': publicationStatus,
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (cursor != null) 'cursor': cursor,
     });
     return AdminQuizPageDto.fromJson(_decodeObject(response.body));
+  }
+
+  Future<QuizBlueprintResponseDto> generateAdminQuizBlueprint(
+    QuizBlueprintRequestDto request,
+  ) async {
+    final response = await _request(
+      'POST',
+      'admin/quizzes/blueprint',
+      authenticated: true,
+      body: request.toJson(),
+    );
+    return QuizBlueprintResponseDto.fromJson(_decodeObject(response.body));
   }
 
   Future<AdminQuizDto> getAdminQuiz(String quizId) async {
@@ -1441,6 +1840,10 @@ final class ApiClient {
     required String subjectId,
     String? chapterId,
     String? categoryId,
+    String? resourceType,
+    String? term,
+    String? academicYear,
+    String? authorOrSource,
     required List<ContentTranslationInput> translations,
     String status = 'draft',
     int sortOrder = 0,
@@ -1454,6 +1857,12 @@ final class ApiClient {
         'subject_id': subjectId,
         'chapter_id': chapterId,
         'category_id': categoryId,
+        if (resourceType != null) 'resource_type': resourceType,
+        if (term != null) 'term': term,
+        if (academicYear != null && academicYear.trim().isNotEmpty)
+          'academic_year': academicYear.trim(),
+        if (authorOrSource != null && authorOrSource.trim().isNotEmpty)
+          'author_or_source': authorOrSource.trim(),
         'translations': translations.map((item) => item.toJson()).toList(),
         'status': status,
         'sort_order': sortOrder,
@@ -1470,6 +1879,14 @@ final class ApiClient {
     bool clearChapter = false,
     String? categoryId,
     bool clearCategory = false,
+    String? resourceType,
+    bool clearResourceType = false,
+    String? term,
+    bool clearTerm = false,
+    String? academicYear,
+    bool clearAcademicYear = false,
+    String? authorOrSource,
+    bool clearAuthorOrSource = false,
     String? status,
     int? sortOrder,
   }) async {
@@ -1485,6 +1902,16 @@ final class ApiClient {
         if (clearChapter) 'clear_chapter': true,
         if (categoryId != null) 'category_id': categoryId,
         if (clearCategory) 'clear_category': true,
+        if (resourceType != null) 'resource_type': resourceType,
+        if (clearResourceType) 'clear_resource_type': true,
+        if (term != null) 'term': term,
+        if (clearTerm) 'clear_term': true,
+        if (academicYear != null && academicYear.trim().isNotEmpty)
+          'academic_year': academicYear.trim(),
+        if (clearAcademicYear) 'clear_academic_year': true,
+        if (authorOrSource != null && authorOrSource.trim().isNotEmpty)
+          'author_or_source': authorOrSource.trim(),
+        if (clearAuthorOrSource) 'clear_author_or_source': true,
         if (status != null) 'status': status,
         if (sortOrder != null) 'sort_order': sortOrder,
       },
@@ -1503,6 +1930,9 @@ final class ApiClient {
     required String locale,
     String purpose = 'primary_pdf',
     int sortOrder = 0,
+    int? startPage,
+    int? endPage,
+    String? label,
   }) async {
     final response = await _multipartRequest(
       'POST',
@@ -1513,6 +1943,9 @@ final class ApiClient {
         'locale': locale,
         'purpose': purpose,
         'sort_order': '$sortOrder',
+        if (startPage != null) 'start_page': '$startPage',
+        if (endPage != null) 'end_page': '$endPage',
+        if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
       },
     );
     return ContentDocument.fromJson(_decodeObject(response.body));
@@ -1523,12 +1956,77 @@ final class ApiClient {
     required String associationId,
     required String filename,
     required Uint8List bytes,
+    int? startPage,
+    int? endPage,
+    String? label,
   }) async {
     final response = await _multipartRequest(
       'PUT',
       'admin/content/$contentId/files/$associationId',
       filename: filename,
       bytes: bytes,
+      fields: {
+        if (startPage != null) 'start_page': '$startPage',
+        if (endPage != null) 'end_page': '$endPage',
+        if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
+      },
+    );
+    return ContentDocument.fromJson(_decodeObject(response.body));
+  }
+
+  Future<ContentDocument> linkExistingContentPdf({
+    required String contentId,
+    required String fileId,
+    required String locale,
+    String purpose = 'primary_pdf',
+    int sortOrder = 0,
+    int? startPage,
+    int? endPage,
+    String? label,
+  }) async {
+    final response = await _request(
+      'POST',
+      'admin/content/$contentId/files/link',
+      authenticated: true,
+      body: {
+        'file_id': fileId,
+        'locale': locale,
+        'purpose': purpose,
+        'sort_order': sortOrder,
+        if (startPage != null) 'start_page': startPage,
+        if (endPage != null) 'end_page': endPage,
+        if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
+      },
+    );
+    return ContentDocument.fromJson(_decodeObject(response.body));
+  }
+
+  Future<ContentDocument> updateContentPdfAssociation({
+    required String contentId,
+    required String associationId,
+    String? locale,
+    String? purpose,
+    int? sortOrder,
+    int? startPage,
+    int? endPage,
+    bool clearPageRange = false,
+    String? label,
+    bool clearLabel = false,
+  }) async {
+    final response = await _request(
+      'PATCH',
+      'admin/content/$contentId/files/$associationId',
+      authenticated: true,
+      body: {
+        if (locale != null) 'locale': locale,
+        if (purpose != null) 'purpose': purpose,
+        if (sortOrder != null) 'sort_order': sortOrder,
+        if (startPage != null) 'start_page': startPage,
+        if (endPage != null) 'end_page': endPage,
+        if (clearPageRange) 'clear_page_range': true,
+        if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
+        if (clearLabel) 'clear_label': true,
+      },
     );
     return ContentDocument.fromJson(_decodeObject(response.body));
   }
@@ -1559,11 +2057,13 @@ final class ApiClient {
     required String locale,
     required int limit,
     String? cursor,
+    Map<String, String> extraParams = const {},
   }) async {
     final response = await _getWithQuery(path, {
       'locale': locale,
       'limit': '$limit',
       if (cursor != null) 'cursor': cursor,
+      ...extraParams,
     });
     return NamedItemPage.fromJson(_decodeObject(response.body));
   }
@@ -1575,6 +2075,7 @@ final class ApiClient {
     String? cursor,
     String? query,
     String? status,
+    Map<String, String> extraParams = const {},
   }) async {
     final response = await _getWithQuery(path, {
       'limit': '$limit',
@@ -1582,6 +2083,7 @@ final class ApiClient {
       if (cursor != null) 'cursor': cursor,
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (status != null) 'publication_status': status,
+      ...extraParams,
     });
     return AdminNamedItemPage.fromJson(_decodeObject(response.body));
   }
@@ -1592,6 +2094,8 @@ final class ApiClient {
     required String status,
     required int sortOrder,
     String? subjectId,
+    List<SubjectAcademicMappingInput>? academicMappings,
+    String? term,
   }) async {
     final response = await _request(
       'POST',
@@ -1602,6 +2106,10 @@ final class ApiClient {
         'translations': translations.map((item) => item.toJson()).toList(),
         'status': status,
         'sort_order': sortOrder,
+        if (academicMappings != null)
+          'academic_mappings':
+              academicMappings.map((item) => item.toJson()).toList(),
+        if (term != null) 'term': term,
       },
     );
     return AdminNamedItem.fromJson(_decodeObject(response.body));
@@ -1671,9 +2179,14 @@ final class ApiClient {
       {required String type,
       required String audience,
       String? groupId,
-      required String titleEn,
+      String? targetEducationTrack,
+      String? targetStage,
+      String? targetGradeLevelId,
+      String? targetStream,
+      String? targetAcademicYear,
+      String? titleEn,
       String? titleAr,
-      required String bodyEn,
+      String? bodyEn,
       String? bodyAr,
       required DateTime scheduledAt}) async {
     final response = await _request('POST', 'admin/notifications',
@@ -1682,10 +2195,18 @@ final class ApiClient {
           'type': type,
           'audience': audience,
           'group_id': groupId,
-          'title_en': titleEn,
-          'title_ar': titleAr,
-          'body_en': bodyEn,
-          'body_ar': bodyAr,
+          if (targetEducationTrack != null)
+            'target_education_track': targetEducationTrack,
+          if (targetStage != null) 'target_stage': targetStage,
+          if (targetGradeLevelId != null)
+            'target_grade_level_id': targetGradeLevelId,
+          if (targetStream != null) 'target_stream': targetStream,
+          if (targetAcademicYear != null && targetAcademicYear.trim().isNotEmpty)
+            'target_academic_year': targetAcademicYear.trim(),
+          if (titleEn != null && titleEn.trim().isNotEmpty) 'title_en': titleEn,
+          if (titleAr != null && titleAr.trim().isNotEmpty) 'title_ar': titleAr,
+          if (bodyEn != null && bodyEn.trim().isNotEmpty) 'body_en': bodyEn,
+          if (bodyAr != null && bodyAr.trim().isNotEmpty) 'body_ar': bodyAr,
           'scheduled_at': scheduledAt.toUtc().toIso8601String(),
         });
     return NotificationCampaignDto.fromJson(_decodeObject(response.body));

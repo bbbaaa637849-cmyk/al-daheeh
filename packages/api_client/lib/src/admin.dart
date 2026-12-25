@@ -93,6 +93,110 @@ final class AdminAuditEventDto {
   final DateTime occurredAt;
 }
 
+final class AdminStageBreakdownDto {
+  const AdminStageBreakdownDto({
+    required this.stage,
+    required this.totalStudents,
+    required this.activeStudents,
+    required this.completedQuizzes,
+    this.averageExamPercentage,
+    this.examPassRate,
+  });
+
+  factory AdminStageBreakdownDto.fromJson(Map<String, Object?> json) =>
+      AdminStageBreakdownDto(
+        stage: _string(json, 'stage'),
+        totalStudents: _integer(json, 'total_students'),
+        activeStudents: _integer(json, 'active_students'),
+        completedQuizzes: _integer(json, 'completed_quizzes'),
+        averageExamPercentage: _nullableDouble(json, 'average_exam_percentage'),
+        examPassRate: _nullableDouble(json, 'exam_pass_rate'),
+      );
+
+  final String stage;
+  final int totalStudents;
+  final int activeStudents;
+  final int completedQuizzes;
+  final double? averageExamPercentage;
+  final double? examPassRate;
+}
+
+final class AdminTrackBreakdownDto {
+  const AdminTrackBreakdownDto({
+    required this.educationTrack,
+    required this.totalStudents,
+    required this.activeStudents,
+  });
+
+  factory AdminTrackBreakdownDto.fromJson(Map<String, Object?> json) =>
+      AdminTrackBreakdownDto(
+        educationTrack: _string(json, 'education_track'),
+        totalStudents: _integer(json, 'total_students'),
+        activeStudents: _integer(json, 'active_students'),
+      );
+
+  final String educationTrack;
+  final int totalStudents;
+  final int activeStudents;
+}
+
+final class AdminAssessmentKindBreakdownDto {
+  const AdminAssessmentKindBreakdownDto({
+    required this.assessmentKind,
+    required this.quizzes,
+    required this.completedAttempts,
+    this.averagePercentage,
+    this.passRate,
+  });
+
+  factory AdminAssessmentKindBreakdownDto.fromJson(Map<String, Object?> json) =>
+      AdminAssessmentKindBreakdownDto(
+        assessmentKind: _string(json, 'assessment_kind'),
+        quizzes: _integer(json, 'quizzes'),
+        completedAttempts: _integer(json, 'completed_attempts'),
+        averagePercentage: _nullableDouble(json, 'average_percentage'),
+        passRate: _nullableDouble(json, 'pass_rate'),
+      );
+
+  final String assessmentKind;
+  final int quizzes;
+  final int completedAttempts;
+  final double? averagePercentage;
+  final double? passRate;
+}
+
+final class AdminDashboardAppliedFiltersDto {
+  const AdminDashboardAppliedFiltersDto({
+    this.stage,
+    this.gradeLevelId,
+    this.educationTrack,
+    this.stream,
+    this.term,
+  });
+
+  factory AdminDashboardAppliedFiltersDto.fromJson(Map<String, Object?> json) =>
+      AdminDashboardAppliedFiltersDto(
+        stage: _nullableString(json, 'stage'),
+        gradeLevelId: _nullableString(json, 'grade_level_id'),
+        educationTrack: _nullableString(json, 'education_track'),
+        stream: _nullableString(json, 'stream'),
+        term: _nullableString(json, 'term'),
+      );
+
+  final String? stage;
+  final String? gradeLevelId;
+  final String? educationTrack;
+  final String? stream;
+  final String? term;
+
+  bool get isEmpty =>
+      stage == null &&
+      gradeLevelId == null &&
+      educationTrack == null &&
+      stream == null &&
+      term == null;
+}
+
 final class AdminDashboardDto {
   const AdminDashboardDto({
     required this.generatedAt,
@@ -100,6 +204,12 @@ final class AdminDashboardDto {
     required this.inventory,
     required this.dailyActivity,
     required this.recentActivity,
+    this.examPassRate,
+    this.averageExamPercentage,
+    this.stageBreakdown = const [],
+    this.trackBreakdown = const [],
+    this.assessmentKindBreakdown = const [],
+    this.appliedFilters = const AdminDashboardAppliedFiltersDto(),
   });
 
   factory AdminDashboardDto.fromJson(Map<String, Object?> json) =>
@@ -113,6 +223,23 @@ final class AdminDashboardDto {
         recentActivity: _objects(json, 'recent_activity')
             .map(AdminAuditEventDto.fromJson)
             .toList(growable: false),
+        examPassRate: _nullableDouble(json, 'exam_pass_rate'),
+        averageExamPercentage: _nullableDouble(json, 'average_exam_percentage'),
+        stageBreakdown: _optionalObjects(json, 'stage_breakdown')
+            .map(AdminStageBreakdownDto.fromJson)
+            .toList(growable: false),
+        trackBreakdown: _optionalObjects(json, 'track_breakdown')
+            .map(AdminTrackBreakdownDto.fromJson)
+            .toList(growable: false),
+        assessmentKindBreakdown:
+            _optionalObjects(json, 'assessment_kind_breakdown')
+                .map(AdminAssessmentKindBreakdownDto.fromJson)
+                .toList(growable: false),
+        appliedFilters: json['applied_filters'] is Map<String, Object?>
+            ? AdminDashboardAppliedFiltersDto.fromJson(
+                json['applied_filters']! as Map<String, Object?>,
+              )
+            : const AdminDashboardAppliedFiltersDto(),
       );
 
   final DateTime generatedAt;
@@ -120,6 +247,12 @@ final class AdminDashboardDto {
   final AdminInventoryDto inventory;
   final List<AdminDailyActivityDto> dailyActivity;
   final List<AdminAuditEventDto> recentActivity;
+  final double? examPassRate;
+  final double? averageExamPercentage;
+  final List<AdminStageBreakdownDto> stageBreakdown;
+  final List<AdminTrackBreakdownDto> trackBreakdown;
+  final List<AdminAssessmentKindBreakdownDto> assessmentKindBreakdown;
+  final AdminDashboardAppliedFiltersDto appliedFilters;
 }
 
 final class AdminUserPageDto {
@@ -160,6 +293,15 @@ int _integer(Map<String, Object?> json, String key) {
   return value;
 }
 
+double? _nullableDouble(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value == null) return null;
+  if (value is! num) {
+    throw FormatException('Expected "$key" to be a number or null.');
+  }
+  return value.toDouble();
+}
+
 Map<String, Object?> _object(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value is! Map<String, Object?>) {
@@ -177,4 +319,13 @@ List<Map<String, Object?>> _objects(Map<String, Object?> json, String key) {
     }
     return item;
   }).toList(growable: false);
+}
+
+List<Map<String, Object?>> _optionalObjects(
+  Map<String, Object?> json,
+  String key,
+) {
+  final value = json[key];
+  if (value == null) return const [];
+  return _objects(json, key);
 }

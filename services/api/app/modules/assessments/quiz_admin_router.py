@@ -5,8 +5,11 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies import get_quiz_service, require_admin
 from app.modules.assessments.quiz_schemas import (
+    AssessmentKind,
     QuizAdmin,
     QuizAdminPage,
+    QuizBlueprintRequest,
+    QuizBlueprintResponse,
     QuizCreate,
     QuizPublicationUpdate,
     QuizQuestionSetUpdate,
@@ -15,6 +18,7 @@ from app.modules.assessments.quiz_schemas import (
 from app.modules.assessments.quiz_service import QuizService
 from app.modules.assessments.schemas import PublicationStatus
 from app.modules.auth.entities import Principal
+from app.modules.catalog.schemas import AcademicStream, AcademicTerm, EducationTrack
 
 router = APIRouter(prefix="/admin/quizzes", tags=["admin quizzes"])
 AdminPrincipal = Annotated[Principal, Depends(require_admin)]
@@ -27,6 +31,12 @@ async def list_quizzes(
     service: QuizServiceDependency,
     subject_id: UUID | None = None,
     chapter_id: UUID | None = None,
+    assessment_kind: AssessmentKind | None = None,
+    term: AcademicTerm | None = None,
+    academic_year: Annotated[str | None, Query(max_length=16)] = None,
+    grade_level_id: UUID | None = None,
+    education_track: EducationTrack | None = None,
+    stream: AcademicStream | None = None,
     publication_status: PublicationStatus | None = None,
     q: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
     cursor: Annotated[str | None, Query(max_length=100)] = None,
@@ -37,6 +47,12 @@ async def list_quizzes(
         limit=limit,
         subject_id=subject_id,
         chapter_id=chapter_id,
+        assessment_kind=assessment_kind,
+        term=term,
+        academic_year=academic_year,
+        grade_level_id=grade_level_id,
+        education_track=education_track,
+        stream=stream,
         status=publication_status,
         query=q,
     )
@@ -49,6 +65,15 @@ async def create_quiz(
     service: QuizServiceDependency,
 ) -> QuizAdmin:
     return await service.create_quiz(request, created_by_user_id=principal.user.id)
+
+
+@router.post("/blueprint", response_model=QuizBlueprintResponse)
+async def build_quiz_blueprint(
+    request: QuizBlueprintRequest,
+    _principal: AdminPrincipal,
+    service: QuizServiceDependency,
+) -> QuizBlueprintResponse:
+    return await service.build_blueprint(request)
 
 
 @router.get("/{quiz_id}", response_model=QuizAdmin)

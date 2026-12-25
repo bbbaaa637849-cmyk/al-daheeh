@@ -76,11 +76,15 @@ class FileService:
         purpose: FilePurpose,
         sort_order: int,
         chunks: AsyncIterable[bytes],
+        start_page: int | None = None,
+        end_page: int | None = None,
+        label: str | None = None,
     ) -> FileSummary:
         content = await self._catalog.get_content(content_id)
         if content is None or content.status == "archived":
             raise NotFoundError("The target content was not found.")
         safe_filename = _validate_filename(filename)
+        cleaned_label = _clean_label(label)
         if content_type != "application/pdf":
             raise InvalidRequestError(
                 code="invalid_pdf_mime",
@@ -93,6 +97,9 @@ class FileService:
             page_count, text_available = await self._validate_pdf(staged)
             existing = await self._files.get_file_by_sha256(staged.sha256)
             if existing is None:
+                validated_start, validated_end = _validate_page_range(
+                    start_page, end_page, page_count=page_count
+                )
                 storage_key = await self._storage.promote(staged)
                 promoted_key = storage_key
                 stored = await self._files.create_file(
@@ -107,12 +114,18 @@ class FileService:
             else:
                 await self._storage.discard(staged)
                 stored = existing
+                validated_start, validated_end = _validate_page_range(
+                    start_page, end_page, page_count=stored.page_count
+                )
             association = await self._files.link_file(
                 content_id=content_id,
                 file_id=stored.id,
                 locale=locale,
                 purpose=purpose,
                 sort_order=sort_order,
+                start_page=validated_start,
+                end_page=validated_end,
+                label=cleaned_label,
             )
             await self._session.commit()
             committed = True
@@ -141,9 +154,13 @@ class FileService:
         filename: str,
         content_type: str | None,
         chunks: AsyncIterable[bytes],
+        start_page: int | None = None,
+        end_page: int | None = None,
+        label: str | None = None,
     ) -> FileSummary:
         association = await self._required_association(content_id, association_id)
         safe_filename = _validate_filename(filename)
+        cleaned_label = _clean_label(label) if label is not None else None
         if content_type != "application/pdf":
             raise InvalidRequestError(
                 code="invalid_pdf_mime",
@@ -169,6 +186,26 @@ class FileService:
                 )
             else:
                 await self._storage.discard(staged)
+            if start_page is not None or end_page is not None:
+                validated_start, validated_end = _validate_page_range(
+                    start_page, end_page, page_count=stored.page_count
+                )
+                association.start_page = validated_start
+                association.end_page = validated_end
+            else:
+                if association.start_page is not None and association.start_page > stored.page_count:
+                    association.start_page = None
+                if association.end_page is not None and association.end_page > stored.page_count:
+                    association.end_page = None
+                if (
+                    association.start_page is not None
+                    and association.end_page is not None
+                    and association.end_page < association.start_page
+                ):
+                    association.start_page = None
+                    association.end_page = None
+            if label is not None:
+                association.label = cleaned_label
             old_file_id = await self._files.replace_association_file(association, stored.id)
             await self._session.commit()
             committed = True
@@ -181,6 +218,101 @@ class FileService:
                 await self._storage.discard(staged)
                 await self._cleanup_failed_promote(promoted_key, staged.sha256)
             raise
+
+    async def link_existing_pdf(
+        self,
+        *,
+        content_id: UUID,
+        file_id: UUID,
+        locale: LocaleCode,
+        purpose: FilePurpose,
+        sort_order: int,
+        start_page: int | None = None,
+        end_page: int | None = None,
+        label: str | None = None,
+    ) -> FileSummary:
+        content = await self._catalog.get_content(content_id)
+        if content is None or content.status == "archived":
+            raise NotFoundError("The target content was not found.")
+        stored = await self._files.get_file(file_id)
+        if (
+            stored is None
+            or stored.state != "ready"
+            or not await self._storage.exists(stored.storage_key)
+        ):
+            raise NotFoundError("The source PDF file was not found.")
+        cleaned_label = _clean_label(label)
+        validated_start, validated_end = _validate_page_range(
+            start_page, end_page, page_count=stored.page_count
+        )
+        try:
+            association = await self._files.link_file(
+                content_id=content_id,
+                file_id=stored.id,
+                locale=locale,
+                purpose=purpose,
+                sort_order=sort_order,
+                start_page=validated_start,
+                end_page=validated_end,
+                label=cleaned_label,
+            )
+            await self._session.commit()
+            return _file_summary(association, stored)
+        except IntegrityError as error:
+            await self._session.rollback()
+            raise ConflictError(
+                code="file_slot_already_exists",
+                detail="A file already exists in this content, locale, purpose, and order slot.",
+            ) from error
+
+    async def update_association(
+        self,
+        *,
+        content_id: UUID,
+        association_id: UUID,
+        locale: LocaleCode | None = None,
+        purpose: FilePurpose | None = None,
+        sort_order: int | None = None,
+        start_page: int | None = None,
+        end_page: int | None = None,
+        clear_page_range: bool = False,
+        label: str | None = None,
+        clear_label: bool = False,
+    ) -> FileSummary:
+        association = await self._required_association(content_id, association_id)
+        stored = await self._files.get_file(association.file_id)
+        if stored is None or stored.state != "ready":
+            raise NotFoundError("The document was not found.")
+        if clear_page_range:
+            next_start, next_end = None, None
+        else:
+            next_start = start_page if start_page is not None else association.start_page
+            next_end = end_page if end_page is not None else association.end_page
+        validated_start, validated_end = _validate_page_range(
+            next_start, next_end, page_count=stored.page_count
+        )
+        if locale is not None:
+            association.locale = locale
+        if purpose is not None:
+            association.purpose = purpose
+        if sort_order is not None:
+            association.sort_order = sort_order
+        association.start_page = validated_start
+        association.end_page = validated_end
+        if clear_label:
+            association.label = None
+        elif label is not None:
+            association.label = _clean_label(label)
+        try:
+            await self._session.flush()
+            await self._session.commit()
+            return _file_summary(association, stored)
+        except IntegrityError as error:
+            await self._session.rollback()
+            raise ConflictError(
+                code="file_slot_already_exists",
+                detail="A file already exists in this content, locale, purpose, and order slot.",
+            ) from error
 
     async def delete_association(self, *, content_id: UUID, association_id: UUID) -> None:
         association = await self._required_association(content_id, association_id)
@@ -348,6 +480,44 @@ def _validate_filename(filename: str) -> str:
     return safe
 
 
+def _clean_label(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = " ".join(value.split())
+    if not cleaned:
+        return None
+    if len(cleaned) > 160:
+        raise InvalidRequestError(
+            code="invalid_file_label",
+            detail="Attachment label must contain no more than 160 characters.",
+        )
+    return cleaned
+
+
+def _validate_page_range(
+    start_page: int | None,
+    end_page: int | None,
+    *,
+    page_count: int,
+) -> tuple[int | None, int | None]:
+    if start_page is not None and (start_page < 1 or start_page > page_count):
+        raise InvalidRequestError(
+            code="invalid_page_range",
+            detail=f"start_page must be between 1 and {page_count}.",
+        )
+    if end_page is not None and (end_page < 1 or end_page > page_count):
+        raise InvalidRequestError(
+            code="invalid_page_range",
+            detail=f"end_page must be between 1 and {page_count}.",
+        )
+    if start_page is not None and end_page is not None and end_page < start_page:
+        raise InvalidRequestError(
+            code="invalid_page_range",
+            detail="end_page must be greater than or equal to start_page.",
+        )
+    return start_page, end_page
+
+
 def _file_summary(association: ContentFile, stored: StoredFile) -> FileSummary:
     return FileSummary(
         association_id=association.id,
@@ -355,6 +525,9 @@ def _file_summary(association: ContentFile, stored: StoredFile) -> FileSummary:
         locale=cast(LocaleCode, association.locale),
         purpose=cast(FilePurpose, association.purpose),
         sort_order=association.sort_order,
+        start_page=association.start_page,
+        end_page=association.end_page,
+        label=association.label,
         original_filename=stored.original_filename,
         mime_type=stored.mime_type,
         size_bytes=stored.size_bytes,

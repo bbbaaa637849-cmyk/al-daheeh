@@ -76,7 +76,7 @@ class LocalStorageProvider:
         )
 
     async def promote(self, staged: StagedObject, *, namespace: str = "objects") -> str:
-        if namespace not in {"objects", "avatars"}:
+        if namespace not in {"objects", "avatars", "media"}:
             raise ValueError("Unsupported storage namespace.")
         relative = Path(namespace) / staged.sha256[:2] / staged.sha256[2:4] / staged.sha256
         destination = self._resolve_key(relative.as_posix())

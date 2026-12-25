@@ -34,7 +34,6 @@ Thumbs.db
 
 # Local infrastructure and runtime data
 .tools/
-.railway/
 var/
 postgres-data/
-
+tmp/

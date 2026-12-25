@@ -22,7 +22,10 @@ from app.modules.ai.models import (  # noqa: F401
 )
 from app.modules.assessments.models import (  # noqa: F401
     PracticeQuestionAttempt,
+    AssessmentMedia,
     Question,
+    QuestionGroup,
+    QuestionGroupTranslation,
     QuestionOption,
     QuestionOptionTranslation,
     QuestionRevision,
@@ -48,6 +51,8 @@ from app.modules.catalog.models import (  # noqa: F401
     ContentTranslation,
     EducationalCategory,
     EducationalCategoryTranslation,
+    GradeLevel,
+    GradeSubject,
     Subject,
     SubjectTranslation,
 )

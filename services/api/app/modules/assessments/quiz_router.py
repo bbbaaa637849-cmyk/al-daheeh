@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies import get_current_principal, get_quiz_service
 from app.modules.assessments.quiz_schemas import (
+    AssessmentKind,
     QuizAnswerInput,
     QuizAnswerReceipt,
     QuizAttemptSubmittedView,
@@ -15,6 +16,7 @@ from app.modules.assessments.quiz_schemas import (
 from app.modules.assessments.quiz_service import QuizService
 from app.modules.assessments.schemas import LocaleCode
 from app.modules.auth.entities import Principal
+from app.modules.catalog.schemas import AcademicStream, AcademicTerm, EducationTrack
 
 router = APIRouter(prefix="/quizzes", tags=["quizzes"])
 attempt_router = APIRouter(prefix="/quiz-attempts", tags=["quiz attempts"])
@@ -29,6 +31,12 @@ async def list_quizzes(
     locale: LocaleCode = "en",
     subject_id: UUID | None = None,
     chapter_id: UUID | None = None,
+    assessment_kind: AssessmentKind | None = None,
+    term: AcademicTerm | None = None,
+    academic_year: Annotated[str | None, Query(max_length=16)] = None,
+    grade_level_id: UUID | None = None,
+    education_track: EducationTrack | None = None,
+    stream: AcademicStream | None = None,
     status_filter: Annotated[
         Literal["all", "available", "completed", "upcoming"], Query(alias="status")
     ] = "all",
@@ -42,6 +50,12 @@ async def list_quizzes(
         limit=limit,
         subject_id=subject_id,
         chapter_id=chapter_id,
+        assessment_kind=assessment_kind,
+        term=term,
+        academic_year=academic_year,
+        grade_level_id=grade_level_id,
+        education_track=education_track,
+        stream=stream,
         user_id=principal.user.id,
         status_filter=status_filter,
         query=query,
@@ -51,11 +65,11 @@ async def list_quizzes(
 @router.get("/{quiz_id}", response_model=QuizView)
 async def get_quiz(
     quiz_id: UUID,
-    _principal: PrincipalDependency,
+    principal: PrincipalDependency,
     service: QuizServiceDependency,
     locale: LocaleCode = "en",
 ) -> QuizView:
-    return await service.get_quiz(quiz_id, locale=locale)
+    return await service.get_quiz(quiz_id, locale=locale, user_id=principal.user.id)
 
 
 @router.post(

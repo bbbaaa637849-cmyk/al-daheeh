@@ -106,6 +106,11 @@ final class NotificationCampaignDto {
       required this.type,
       required this.audience,
       required this.groupId,
+      this.targetEducationTrack,
+      this.targetStage,
+      this.targetGradeLevelId,
+      this.targetStream,
+      this.targetAcademicYear,
       required this.titleEn,
       required this.titleAr,
       required this.bodyEn,
@@ -117,6 +122,11 @@ final class NotificationCampaignDto {
   final String type;
   final String audience;
   final String? groupId;
+  final String? targetEducationTrack;
+  final String? targetStage;
+  final String? targetGradeLevelId;
+  final String? targetStream;
+  final String? targetAcademicYear;
   final String titleEn;
   final String? titleAr;
   final String bodyEn;
@@ -131,9 +141,14 @@ final class NotificationCampaignDto {
         type: json['type'] as String,
         audience: json['audience'] as String,
         groupId: json['group_id'] as String?,
-        titleEn: json['title_en'] as String,
+        targetEducationTrack: json['target_education_track'] as String?,
+        targetStage: json['target_stage'] as String?,
+        targetGradeLevelId: json['target_grade_level_id'] as String?,
+        targetStream: json['target_stream'] as String?,
+        targetAcademicYear: json['target_academic_year'] as String?,
+        titleEn: (json['title_en'] as String?) ?? '',
         titleAr: json['title_ar'] as String?,
-        bodyEn: json['body_en'] as String,
+        bodyEn: (json['body_en'] as String?) ?? '',
         bodyAr: json['body_ar'] as String?,
         scheduledAt: DateTime.parse(json['scheduled_at'] as String),
         cancelledAt: json['cancelled_at'] == null

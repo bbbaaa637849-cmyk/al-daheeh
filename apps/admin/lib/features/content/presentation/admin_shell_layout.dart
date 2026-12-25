@@ -30,7 +30,7 @@ final class AdminShellLayout extends ConsumerWidget {
   final ValueChanged<Locale> onLocaleChanged;
   final Widget child;
 
-  static const _quickIndices = [0, 1, 9, 11, 13];
+  static const _quickIndices = [0, 1, 10, 12, 14];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,10 +84,10 @@ final class AdminShellLayout extends ConsumerWidget {
                   for (var index = 0; index < labels.length; index++) ...[
                     if (index == 1 ||
                         index == 3 ||
-                        index == 10 ||
-                        index == 12 ||
+                        index == 11 ||
                         index == 13 ||
-                        index == 14)
+                        index == 14 ||
+                        index == 15)
                       Padding(
                         padding: const EdgeInsetsDirectional.fromSTEB(
                           12,
@@ -99,9 +99,9 @@ final class AdminShellLayout extends ConsumerWidget {
                           switch (index) {
                             1 => l.peopleSection,
                             3 => l.curriculumSection,
-                            10 => l.assessmentsSection,
-                            12 => l.aiSources,
-                            13 => l.announcementsSection,
+                            11 => l.assessmentsSection,
+                            13 => l.aiSources,
+                            14 => l.announcementsSection,
                             _ => l.settingsTitle,
                           },
                           style: Theme.of(context).textTheme.labelSmall
@@ -224,7 +224,7 @@ final class AdminShellLayout extends ConsumerWidget {
           IconButton(
             key: const Key('adminNotificationsButton'),
             tooltip: l.notificationsTitle,
-            onPressed: () => select(13),
+            onPressed: () => select(14),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
           IconButton(
@@ -246,7 +246,7 @@ final class AdminShellLayout extends ConsumerWidget {
             onSelected: (value) {
               switch (value) {
                 case 'settings':
-                  select(14);
+                  select(15);
                 case 'logout':
                   ref.read(adminAuthControllerProvider.notifier).logout();
               }

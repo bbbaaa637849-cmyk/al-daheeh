@@ -2,6 +2,7 @@ import 'package:api_client/api_client.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:student_admin/core/academic_structure.dart';
 import 'package:student_admin/features/content/domain/admin_content_repository.dart';
 import 'package:student_admin/features/content/presentation/admin_content_controller.dart';
 import 'package:student_admin/features/content/presentation/admin_curriculum_files_panel.dart';
@@ -38,6 +39,7 @@ final class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     Icons.dashboard_outlined,
     Icons.people_outline,
     Icons.admin_panel_settings_outlined,
+    Icons.layers_outlined,
     Icons.school_outlined,
     Icons.category_outlined,
     Icons.format_list_numbered,
@@ -58,17 +60,18 @@ final class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     ),
     1 => const AdminAccountsScreen(role: 'student'),
     2 => const AdminAccountsScreen(role: 'admin'),
-    3 => const NamedManagementPanel(resource: 'subjects'),
-    4 => const NamedManagementPanel(resource: 'categories'),
-    5 => const NamedManagementPanel(resource: 'chapters'),
-    6 => const ContentManagementPanel(mode: 'lesson'),
-    7 => const ContentManagementPanel(mode: 'book'),
-    8 => const ContentManagementPanel(mode: 'summary'),
-    9 => const AdminCurriculumFilesPanel(),
-    10 => const AdminQuestionsScreen(),
-    11 => const AdminQuizzesScreen(),
-    13 => const AdminNotificationsScreen(),
-    14 => AdminSettingsPanel(
+    3 => const GradeLevelsManagementPanel(),
+    4 => const NamedManagementPanel(resource: 'subjects'),
+    5 => const NamedManagementPanel(resource: 'categories'),
+    6 => const NamedManagementPanel(resource: 'chapters'),
+    7 => const ContentManagementPanel(mode: 'lesson'),
+    8 => const ContentManagementPanel(mode: 'book'),
+    9 => const ContentManagementPanel(mode: 'summary'),
+    10 => const AdminCurriculumFilesPanel(),
+    11 => const AdminQuestionsScreen(),
+    12 => const AdminQuizzesScreen(),
+    14 => const AdminNotificationsScreen(),
+    15 => AdminSettingsPanel(
       themeMode: widget.themeMode,
       onThemeModeChanged: widget.onThemeModeChanged,
       onLocaleChanged: widget.onLocaleChanged,
@@ -83,6 +86,7 @@ final class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       l.dashboard,
       l.students,
       l.admins,
+      l.gradeLevels,
       l.subjects,
       l.categories,
       l.chapters,
@@ -110,25 +114,22 @@ final class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 }
 
-final class NamedManagementPanel extends ConsumerStatefulWidget {
-  const NamedManagementPanel({super.key, required this.resource});
-
-  final String resource;
+final class GradeLevelsManagementPanel extends ConsumerStatefulWidget {
+  const GradeLevelsManagementPanel({super.key});
 
   @override
-  ConsumerState<NamedManagementPanel> createState() =>
-      _NamedManagementPanelState();
+  ConsumerState<GradeLevelsManagementPanel> createState() =>
+      _GradeLevelsManagementPanelState();
 }
 
-final class _NamedManagementPanelState
-    extends ConsumerState<NamedManagementPanel> {
+final class _GradeLevelsManagementPanelState
+    extends ConsumerState<GradeLevelsManagementPanel> {
   final _search = TextEditingController();
-  late Future<_NamedData> _future;
-  Future<AdminNamedItemPage>? _subjectOptions;
-  final _items = <AdminNamedItem>[];
+  late Future<AdminGradeLevelPageDto> _future;
+  final _items = <AdminGradeLevelDto>[];
   String? _cursor;
+  String? _stage;
   String? _status;
-  String? _subjectId;
   bool _loadingMore = false;
 
   AdminContentRepository get _repository =>
@@ -146,6 +147,438 @@ final class _NamedManagementPanelState
     super.dispose();
   }
 
+  Future<AdminGradeLevelPageDto> _load() async {
+    final page = await _repository.gradeLevels(
+      stage: _stage,
+      query: _search.text,
+      status: _status,
+      limit: 100,
+    );
+    _items
+      ..clear()
+      ..addAll(page.items);
+    _cursor = page.nextCursor;
+    return page;
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  Future<void> _loadMore() async {
+    if (_cursor == null || _loadingMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await _repository.gradeLevels(
+        stage: _stage,
+        query: _search.text,
+        status: _status,
+        cursor: _cursor,
+        limit: 100,
+      );
+      if (mounted) {
+        setState(() {
+          _items.addAll(page.items);
+          _cursor = page.nextCursor;
+        });
+      }
+    } on Object {
+      if (mounted) _showFailure(context);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  Future<void> _edit(AdminGradeLevelDto? existing) async {
+    final form = await showDialog<_GradeLevelForm>(
+      context: context,
+      builder: (_) => _GradeLevelEditorDialog(existing: existing),
+    );
+    if (form == null || !mounted) return;
+    try {
+      if (existing == null) {
+        await _repository.createGradeLevel(
+          code: form.code,
+          stage: form.stage,
+          gradeNumber: form.gradeNumber,
+          nameEn: form.nameEn,
+          nameAr: form.nameAr,
+          status: form.status,
+          sortOrder: form.sortOrder,
+        );
+      } else {
+        await _repository.updateGradeLevel(
+          existing.id,
+          code: form.code,
+          stage: form.stage,
+          gradeNumber: form.gradeNumber,
+          nameEn: form.nameEn,
+          nameAr: form.nameAr,
+          status: form.status,
+          sortOrder: form.sortOrder,
+        );
+      }
+      if (mounted) _refresh();
+    } on Object {
+      if (mounted) _showFailure(context);
+    }
+  }
+
+  Future<void> _delete(AdminGradeLevelDto item) async {
+    if (!await _confirm(
+      context,
+      AppLocalizations.of(context).confirmDeleteGradeLevel,
+    )) {
+      return;
+    }
+    try {
+      await _repository.deleteGradeLevel(item.id);
+      if (mounted) _refresh();
+    } on Object {
+      if (mounted) _showFailure(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    return FutureBuilder<AdminGradeLevelPageDto>(
+      future: _future,
+      builder: (context, snapshot) => _ManagementScaffold(
+        title: localizations.gradeLevels,
+        onAdd: snapshot.hasData ? () => _edit(null) : null,
+        header: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 8),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              SizedBox(
+                width: 240,
+                child: TextField(
+                  controller: _search,
+                  onSubmitted: (_) => _refresh(),
+                  decoration: InputDecoration(
+                    labelText: localizations.search,
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: IconButton(
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.arrow_forward),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 180,
+                child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: _stage,
+                  decoration: InputDecoration(labelText: localizations.stage),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allStages),
+                    ),
+                    for (final stage in kEgyptianStages)
+                      DropdownMenuItem(
+                        value: stage,
+                        child: Text(stageLabel(localizations, stage)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    _stage = value;
+                    _refresh();
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 160,
+                child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: _status,
+                  decoration: InputDecoration(labelText: localizations.status),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allStatuses),
+                    ),
+                    ..._statusItems(localizations),
+                  ],
+                  onChanged: (value) {
+                    _status = value;
+                    _refresh();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        child: _futureBody(
+          context,
+          snapshot,
+          onRetry: _refresh,
+          data: (_) {
+            if (_items.isEmpty) return _empty(context);
+            return ListView.separated(
+              padding: const EdgeInsetsDirectional.all(20),
+              itemCount: _items.length + (_cursor == null ? 0 : 1),
+              separatorBuilder: (_, __) => const Divider(),
+              itemBuilder: (_, index) {
+                if (index == _items.length) {
+                  return Center(
+                    child: OutlinedButton(
+                      onPressed: _loadingMore ? null : _loadMore,
+                      child: Text(localizations.loadMore),
+                    ),
+                  );
+                }
+                final item = _items[index];
+                return ListTile(
+                  key: Key('grade-level-${item.id}'),
+                  leading: CircleAvatar(child: Text('${item.gradeNumber}')),
+                  title: Text(gradeLevelLabel(item, languageCode)),
+                  subtitle: Text(
+                    '${stageLabel(localizations, item.stage)} • '
+                    '${item.code} • ${_statusLabel(localizations, item.status)}',
+                  ),
+                  trailing: Wrap(
+                    children: [
+                      IconButton(
+                        tooltip: localizations.edit,
+                        onPressed: () => _edit(item),
+                        icon: const Icon(Icons.edit_outlined),
+                      ),
+                      IconButton(
+                        tooltip: localizations.archive,
+                        onPressed: () => _delete(item),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+final class _GradeLevelForm {
+  const _GradeLevelForm({
+    required this.code,
+    required this.stage,
+    required this.gradeNumber,
+    required this.nameEn,
+    required this.nameAr,
+    required this.status,
+    required this.sortOrder,
+  });
+
+  final String code;
+  final String stage;
+  final int gradeNumber;
+  final String nameEn;
+  final String nameAr;
+  final String status;
+  final int sortOrder;
+}
+
+final class _GradeLevelEditorDialog extends StatefulWidget {
+  const _GradeLevelEditorDialog({this.existing});
+
+  final AdminGradeLevelDto? existing;
+
+  @override
+  State<_GradeLevelEditorDialog> createState() =>
+      _GradeLevelEditorDialogState();
+}
+
+final class _GradeLevelEditorDialogState
+    extends State<_GradeLevelEditorDialog> {
+  final _key = GlobalKey<FormState>();
+  late final _code = TextEditingController(text: widget.existing?.code ?? '');
+  late final _nameEn = TextEditingController(
+    text: widget.existing?.nameEn ?? '',
+  );
+  late final _nameAr = TextEditingController(
+    text: widget.existing?.nameAr ?? '',
+  );
+  late final _gradeNumber = TextEditingController(
+    text: '${widget.existing?.gradeNumber ?? 1}',
+  );
+  late final _sortOrder = TextEditingController(
+    text: '${widget.existing?.sortOrder ?? 0}',
+  );
+  late String _stage = widget.existing?.stage ?? 'primary';
+  late String _status = widget.existing?.status ?? 'published';
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _nameEn.dispose();
+    _nameAr.dispose();
+    _gradeNumber.dispose();
+    _sortOrder.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_key.currentState!.validate()) return;
+    Navigator.of(context).pop(
+      _GradeLevelForm(
+        code: _code.text.trim(),
+        stage: _stage,
+        gradeNumber: int.parse(_gradeNumber.text.trim()),
+        nameEn: _nameEn.text.trim(),
+        nameAr: _nameAr.text.trim(),
+        status: _status,
+        sortOrder: int.parse(_sortOrder.text.trim()),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(
+        widget.existing == null
+            ? localizations.addGradeLevel
+            : localizations.editGradeLevel,
+      ),
+      content: SizedBox(
+        width: 520,
+        child: Form(
+          key: _key,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _requiredText(_code, localizations.gradeCode, localizations),
+                DropdownButtonFormField<String>(
+                  initialValue: _stage,
+                  decoration: InputDecoration(labelText: localizations.stage),
+                  items: [
+                    for (final stage in kEgyptianStages)
+                      DropdownMenuItem(
+                        value: stage,
+                        child: Text(stageLabel(localizations, stage)),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _stage = value!),
+                ),
+                TextFormField(
+                  controller: _gradeNumber,
+                  decoration: InputDecoration(
+                    labelText: localizations.gradeNumber,
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    final number = int.tryParse(value ?? '');
+                    return number == null || number < 1 || number > 12
+                        ? localizations.invalidNumber
+                        : null;
+                  },
+                ),
+                _requiredText(
+                  _nameEn,
+                  localizations.englishName,
+                  localizations,
+                ),
+                _requiredText(
+                  _nameAr,
+                  localizations.arabicName,
+                  localizations,
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _status,
+                        decoration: InputDecoration(
+                          labelText: localizations.status,
+                        ),
+                        items: _statusItems(localizations),
+                        onChanged: (value) => setState(() => _status = value!),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _sortOrder,
+                        decoration: InputDecoration(
+                          labelText: localizations.sortOrder,
+                        ),
+                        keyboardType: TextInputType.number,
+                        validator: (value) => int.tryParse(value ?? '') == null
+                            ? localizations.requiredField
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(localizations.cancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(localizations.save)),
+      ],
+    );
+  }
+}
+
+final class NamedManagementPanel extends ConsumerStatefulWidget {
+  const NamedManagementPanel({super.key, required this.resource});
+
+  final String resource;
+
+  @override
+  ConsumerState<NamedManagementPanel> createState() =>
+      _NamedManagementPanelState();
+}
+
+final class _NamedManagementPanelState
+    extends ConsumerState<NamedManagementPanel> {
+  final _search = TextEditingController();
+  final _academicYear = TextEditingController();
+  late Future<_NamedData> _future;
+  Future<AdminNamedItemPage>? _subjectOptions;
+  Future<AdminGradeLevelPageDto>? _gradeLevelOptions;
+  final _items = <AdminNamedItem>[];
+  String? _cursor;
+  String? _status;
+  String? _subjectId;
+  String? _stage;
+  String? _gradeLevelId;
+  String? _educationTrack;
+  String? _stream;
+  String? _term;
+  bool _loadingMore = false;
+
+  AdminContentRepository get _repository =>
+      ref.read(adminContentRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _academicYear.dispose();
+    super.dispose();
+  }
+
   Future<_NamedData> _load() async {
     try {
       final pageFuture = _repository.namedPage(
@@ -153,24 +586,42 @@ final class _NamedManagementPanelState
         query: _search.text,
         status: _status,
         subjectId: _subjectId,
+        stage: widget.resource == 'subjects' ? _stage : null,
+        gradeLevelId: widget.resource == 'subjects' ? _gradeLevelId : null,
+        educationTrack: widget.resource == 'subjects' ? _educationTrack : null,
+        stream: widget.resource == 'subjects' ? _stream : null,
+        term: widget.resource == 'subjects' || widget.resource == 'chapters'
+            ? _term
+            : null,
+        academicYear: widget.resource == 'subjects'
+            ? normalizeAcademicYear(_academicYear.text)
+            : null,
       );
       final subjectFuture = widget.resource == 'chapters'
           ? (_subjectOptions ??= _repository.subjects())
           : null;
-      final results = subjectFuture == null
-          ? [await pageFuture]
-          : await Future.wait([pageFuture, subjectFuture]);
-      final page = results[0];
-      final subjects = results.length == 1
+      final gradeFuture = widget.resource == 'subjects'
+          ? (_gradeLevelOptions ??= _repository.gradeLevels(limit: 100))
+          : null;
+      final page = await pageFuture;
+      final subjects = subjectFuture == null
           ? <AdminNamedItem>[]
-          : results[1].items;
+          : (await subjectFuture).items;
+      final gradeLevels = gradeFuture == null
+          ? <AdminGradeLevelDto>[]
+          : (await gradeFuture).items;
       _items
         ..clear()
         ..addAll(page.items);
       _cursor = page.nextCursor;
-      return _NamedData(items: page.items, subjects: subjects);
+      return _NamedData(
+        items: page.items,
+        subjects: subjects,
+        gradeLevels: gradeLevels,
+      );
     } on Object {
       _subjectOptions = null;
+      _gradeLevelOptions = null;
       rethrow;
     }
   }
@@ -188,6 +639,16 @@ final class _NamedManagementPanelState
         query: _search.text,
         status: _status,
         subjectId: _subjectId,
+        stage: widget.resource == 'subjects' ? _stage : null,
+        gradeLevelId: widget.resource == 'subjects' ? _gradeLevelId : null,
+        educationTrack: widget.resource == 'subjects' ? _educationTrack : null,
+        stream: widget.resource == 'subjects' ? _stream : null,
+        term: widget.resource == 'subjects' || widget.resource == 'chapters'
+            ? _term
+            : null,
+        academicYear: widget.resource == 'subjects'
+            ? normalizeAcademicYear(_academicYear.text)
+            : null,
         cursor: _cursor,
       );
       if (mounted) {
@@ -206,6 +667,7 @@ final class _NamedManagementPanelState
   Future<void> _edit(
     AdminNamedItem? existing,
     List<AdminNamedItem> subjects,
+    List<AdminGradeLevelDto> gradeLevels,
   ) async {
     final result = await showDialog<_NamedForm>(
       context: context,
@@ -213,6 +675,7 @@ final class _NamedManagementPanelState
         resource: widget.resource,
         existing: existing,
         subjects: subjects,
+        gradeLevels: gradeLevels,
       ),
     );
     if (result == null || !mounted) return;
@@ -232,6 +695,8 @@ final class _NamedManagementPanelState
           translations: result.translations,
           status: result.status,
           sortOrder: result.sortOrder,
+          academicMappings: result.academicMappings,
+          term: result.term,
         );
       } else {
         await _repository.updateNamed(
@@ -241,6 +706,9 @@ final class _NamedManagementPanelState
           translations: result.translations,
           status: result.status,
           sortOrder: result.sortOrder,
+          academicMappings: result.academicMappings,
+          term: result.term,
+          clearTerm: result.clearTerm,
         );
       }
       if (mounted) _refresh();
@@ -264,14 +732,23 @@ final class _NamedManagementPanelState
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     return FutureBuilder<_NamedData>(
       future: _future,
       builder: (context, snapshot) {
         final title = _resourceLabel(localizations, widget.resource);
+        final allGradeLevels = snapshot.data?.gradeLevels ?? const [];
+        final filteredGrades = _stage == null
+            ? allGradeLevels
+            : allGradeLevels.where((item) => item.stage == _stage).toList();
         return _ManagementScaffold(
           title: title,
           onAdd: snapshot.hasData
-              ? () => _edit(null, snapshot.data!.subjects)
+              ? () => _edit(
+                  null,
+                  snapshot.data!.subjects,
+                  snapshot.data!.gradeLevels,
+                )
               : null,
           header: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 8),
@@ -327,7 +804,163 @@ final class _NamedManagementPanelState
                     },
                   ),
                 ),
-                if (widget.resource == 'chapters')
+                if (widget.resource == 'subjects') ...[
+                  SizedBox(
+                    width: 170,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _stage,
+                      decoration: InputDecoration(
+                        labelText: localizations.stage,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(localizations.allStages),
+                        ),
+                        for (final stage in kEgyptianStages)
+                          DropdownMenuItem(
+                            value: stage,
+                            child: Text(stageLabel(localizations, stage)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          _stage = value;
+                          if (_gradeLevelId != null &&
+                              value != null &&
+                              !allGradeLevels.any(
+                                (g) => g.id == _gradeLevelId && g.stage == value,
+                              )) {
+                            _gradeLevelId = null;
+                          }
+                        });
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 210,
+                    child: DropdownButtonFormField<String?>(
+                      key: ValueKey('subject-grade-filter-$_stage'),
+                      isExpanded: true,
+                      initialValue:
+                          filteredGrades.any((g) => g.id == _gradeLevelId)
+                          ? _gradeLevelId
+                          : null,
+                      decoration: InputDecoration(
+                        labelText: localizations.gradeLevel,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(localizations.allGrades),
+                        ),
+                        for (final grade in filteredGrades)
+                          DropdownMenuItem(
+                            value: grade.id,
+                            child: Text(gradeLevelLabel(grade, languageCode)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _gradeLevelId = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 170,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _educationTrack,
+                      decoration: InputDecoration(
+                        labelText: localizations.educationTrack,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(localizations.allTracks),
+                        ),
+                        for (final track in kEgyptianTracks)
+                          DropdownMenuItem(
+                            value: track,
+                            child: Text(trackLabel(localizations, track)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _educationTrack = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 180,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _stream,
+                      decoration: InputDecoration(
+                        labelText: localizations.stream,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(localizations.allStreams),
+                        ),
+                        for (final stream in kEgyptianStreams)
+                          DropdownMenuItem(
+                            value: stream,
+                            child: Text(streamLabel(localizations, stream)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _stream = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 160,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _term,
+                      decoration: InputDecoration(
+                        labelText: localizations.term,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(localizations.allTerms),
+                        ),
+                        for (final term in kEgyptianTerms)
+                          DropdownMenuItem(
+                            value: term,
+                            child: Text(termLabel(localizations, term)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _term = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 160,
+                    child: TextField(
+                      controller: _academicYear,
+                      onSubmitted: (_) => _refresh(),
+                      decoration: InputDecoration(
+                        labelText: localizations.academicYear,
+                        hintText: localizations.academicYearHint,
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.arrow_forward),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (widget.resource == 'chapters') ...[
                   SizedBox(
                     width: 180,
                     child: DropdownButtonFormField<String?>(
@@ -345,7 +978,9 @@ final class _NamedManagementPanelState
                           for (final subject in snapshot.requireData.subjects)
                             DropdownMenuItem(
                               value: subject.id,
-                              child: Text(_preferredName(subject).name),
+                              child: Text(
+                                preferredNamedTitle(subject, languageCode),
+                              ),
                             ),
                       ],
                       onChanged: (value) {
@@ -354,6 +989,32 @@ final class _NamedManagementPanelState
                       },
                     ),
                   ),
+                  SizedBox(
+                    width: 160,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _term,
+                      decoration: InputDecoration(
+                        labelText: localizations.term,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(localizations.allTerms),
+                        ),
+                        for (final term in kEgyptianTerms)
+                          DropdownMenuItem(
+                            value: term,
+                            child: Text(termLabel(localizations, term)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _term = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -377,16 +1038,57 @@ final class _NamedManagementPanelState
                     );
                   }
                   final item = _items[index];
-                  final translation = _preferredName(item);
+                  final itemTitle = preferredNamedTitle(item, languageCode);
+                  final statusLine =
+                      widget.resource == 'chapters' && item.term != null
+                      ? '${_statusLabel(localizations, item.status)} • '
+                        '${termLabel(localizations, item.term!)}'
+                      : _statusLabel(localizations, item.status);
                   return ListTile(
                     key: Key('${widget.resource}-${item.id}'),
-                    title: Text(translation.name),
-                    subtitle: Text(_statusLabel(localizations, item.status)),
+                    title: Text(itemTitle),
+                    subtitle:
+                        widget.resource == 'subjects' &&
+                            item.academicMappings.isNotEmpty
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(statusLine),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final mapping
+                                      in item.academicMappings.take(4))
+                                    Chip(
+                                      visualDensity: VisualDensity.compact,
+                                      label: Text(
+                                        formatAcademicMappingSummary(
+                                          localizations,
+                                          mapping,
+                                          languageCode,
+                                        ),
+                                      ),
+                                    ),
+                                  if (item.academicMappings.length > 4)
+                                    Chip(
+                                      visualDensity: VisualDensity.compact,
+                                      label: Text(
+                                        '+${item.academicMappings.length - 4}',
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          )
+                        : Text(statusLine),
                     trailing: Wrap(
                       children: [
                         IconButton(
                           tooltip: localizations.edit,
-                          onPressed: () => _edit(item, data.subjects),
+                          onPressed: () =>
+                              _edit(item, data.subjects, data.gradeLevels),
                           icon: const Icon(Icons.edit_outlined),
                         ),
                         IconButton(
@@ -422,12 +1124,19 @@ final class ContentManagementPanel extends ConsumerStatefulWidget {
 final class _ContentManagementPanelState
     extends ConsumerState<ContentManagementPanel> {
   final _search = TextEditingController();
+  final _academicYear = TextEditingController();
   late Future<_ContentData> _future;
-  Future<List<AdminNamedItemPage>>? _lookups;
+  Future<List<Object>>? _lookups;
   final _items = <AdminEducationalContent>[];
   String? _cursor;
   String? _subjectId;
+  String? _resourceType;
   String? _status;
+  String? _stage;
+  String? _gradeLevelId;
+  String? _educationTrack;
+  String? _stream;
+  String? _term;
   bool _loadingMore = false;
 
   AdminContentRepository get _repository =>
@@ -442,6 +1151,7 @@ final class _ContentManagementPanelState
   @override
   void dispose() {
     _search.dispose();
+    _academicYear.dispose();
     super.dispose();
   }
 
@@ -452,26 +1162,35 @@ final class _ContentManagementPanelState
         kind: const {'lesson', 'book', 'summary'}.contains(widget.mode)
             ? widget.mode
             : null,
+        resourceType: _resourceType,
         subjectId: _subjectId,
         status: _status,
+        stage: _stage,
+        gradeLevelId: _gradeLevelId,
+        educationTrack: _educationTrack,
+        stream: _stream,
+        term: _term,
+        academicYear: normalizeAcademicYear(_academicYear.text),
       );
-      final lookupsFuture = _lookups ??= Future.wait([
+      final lookupsFuture = _lookups ??= Future.wait<Object>([
         _repository.subjects(),
         _repository.categories(),
         _repository.chapters(),
+        _repository.gradeLevels(limit: 100),
       ]);
       final results = await Future.wait<Object>([pageFuture, lookupsFuture]);
       final page = results[0] as AdminContentPage;
-      final lookups = results[1] as List<AdminNamedItemPage>;
+      final lookups = results[1] as List<Object>;
       _items
         ..clear()
         ..addAll(page.items);
       _cursor = page.nextCursor;
       return _ContentData(
         items: page.items,
-        subjects: lookups[0].items,
-        categories: lookups[1].items,
-        chapters: lookups[2].items,
+        subjects: (lookups[0] as AdminNamedItemPage).items,
+        categories: (lookups[1] as AdminNamedItemPage).items,
+        chapters: (lookups[2] as AdminNamedItemPage).items,
+        gradeLevels: (lookups[3] as AdminGradeLevelPageDto).items,
       );
     } on Object {
       _lookups = null;
@@ -492,8 +1211,15 @@ final class _ContentManagementPanelState
         kind: const {'lesson', 'book', 'summary'}.contains(widget.mode)
             ? widget.mode
             : null,
+        resourceType: _resourceType,
         subjectId: _subjectId,
         status: _status,
+        stage: _stage,
+        gradeLevelId: _gradeLevelId,
+        educationTrack: _educationTrack,
+        stream: _stream,
+        term: _term,
+        academicYear: normalizeAcademicYear(_academicYear.text),
         cursor: _cursor,
       );
       if (mounted) {
@@ -537,6 +1263,10 @@ final class _ContentManagementPanelState
           subjectId: form.subjectId,
           chapterId: form.chapterId,
           categoryId: form.categoryId,
+          resourceType: form.resourceType,
+          term: form.term,
+          academicYear: form.academicYear,
+          authorOrSource: form.authorOrSource,
           translations: form.translations,
           status: form.status,
           sortOrder: form.sortOrder,
@@ -547,6 +1277,10 @@ final class _ContentManagementPanelState
           subjectId: form.subjectId,
           chapterId: form.chapterId,
           categoryId: form.categoryId,
+          resourceType: form.resourceType,
+          term: form.term,
+          academicYear: form.academicYear,
+          authorOrSource: form.authorOrSource,
           translations: form.translations,
           status: form.status,
           sortOrder: form.sortOrder,
@@ -681,9 +1415,15 @@ final class _ContentManagementPanelState
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     return FutureBuilder<_ContentData>(
       future: _future,
-      builder: (context, snapshot) => _ManagementScaffold(
+      builder: (context, snapshot) {
+        final allGrades = snapshot.data?.gradeLevels ?? const [];
+        final filteredGrades = _stage == null
+            ? allGrades
+            : allGrades.where((item) => item.stage == _stage).toList();
+        return _ManagementScaffold(
         title: switch (widget.mode) {
           'lesson' => localizations.lessons,
           'book' => localizations.books,
@@ -721,6 +1461,153 @@ final class _ContentManagementPanelState
                 ),
               ),
               SizedBox(
+                width: 170,
+                child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: _stage,
+                  decoration: InputDecoration(labelText: localizations.stage),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allStages),
+                    ),
+                    for (final stage in kEgyptianStages)
+                      DropdownMenuItem(
+                        value: stage,
+                        child: Text(stageLabel(localizations, stage)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      _stage = value;
+                      if (_gradeLevelId != null &&
+                          value != null &&
+                          !allGrades.any(
+                            (g) => g.id == _gradeLevelId && g.stage == value,
+                          )) {
+                        _gradeLevelId = null;
+                      }
+                    });
+                    _refresh();
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 200,
+                child: DropdownButtonFormField<String?>(
+                  key: ValueKey('content-grade-filter-$_stage'),
+                  isExpanded: true,
+                  initialValue: filteredGrades.any((g) => g.id == _gradeLevelId)
+                      ? _gradeLevelId
+                      : null,
+                  decoration: InputDecoration(
+                    labelText: localizations.gradeLevel,
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allGrades),
+                    ),
+                    for (final grade in filteredGrades)
+                      DropdownMenuItem(
+                        value: grade.id,
+                        child: Text(gradeLevelLabel(grade, languageCode)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    _gradeLevelId = value;
+                    _refresh();
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 165,
+                child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: _educationTrack,
+                  decoration: InputDecoration(
+                    labelText: localizations.educationTrack,
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allTracks),
+                    ),
+                    for (final track in kEgyptianTracks)
+                      DropdownMenuItem(
+                        value: track,
+                        child: Text(trackLabel(localizations, track)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    _educationTrack = value;
+                    _refresh();
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 175,
+                child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: _stream,
+                  decoration: InputDecoration(labelText: localizations.stream),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allStreams),
+                    ),
+                    for (final stream in kEgyptianStreams)
+                      DropdownMenuItem(
+                        value: stream,
+                        child: Text(streamLabel(localizations, stream)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    _stream = value;
+                    _refresh();
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 155,
+                child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: _term,
+                  decoration: InputDecoration(labelText: localizations.term),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allTerms),
+                    ),
+                    for (final term in kEgyptianTerms)
+                      DropdownMenuItem(
+                        value: term,
+                        child: Text(termLabel(localizations, term)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    _term = value;
+                    _refresh();
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 155,
+                child: TextField(
+                  controller: _academicYear,
+                  onSubmitted: (_) => _refresh(),
+                  decoration: InputDecoration(
+                    labelText: localizations.academicYear,
+                    hintText: localizations.academicYearHint,
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.arrow_forward),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
                 width: 180,
                 child: DropdownButtonFormField<String?>(
                   isExpanded: true,
@@ -735,11 +1622,38 @@ final class _ContentManagementPanelState
                       for (final subject in snapshot.requireData.subjects)
                         DropdownMenuItem(
                           value: subject.id,
-                          child: Text(_preferredName(subject).name),
+                          child: Text(
+                            preferredNamedTitle(subject, languageCode),
+                          ),
                         ),
                   ],
                   onChanged: (value) {
                     _subjectId = value;
+                    _refresh();
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 190,
+                child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: _resourceType,
+                  decoration: InputDecoration(
+                    labelText: localizations.resourceType,
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(localizations.allResourceTypes),
+                    ),
+                    for (final type in kEgyptianResourceTypes)
+                      DropdownMenuItem(
+                        value: type,
+                        child: Text(resourceTypeLabel(localizations, type)),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    _resourceType = value;
                     _refresh();
                   },
                 ),
@@ -797,14 +1711,21 @@ final class _ContentManagementPanelState
                   );
                 }
                 final item = _items[index];
-                final translation = _preferredContent(item);
+                final itemTitle = preferredContentTitle(item, languageCode);
+                final metadataSummary = formatResourceMetadataSummary(
+                  localizations,
+                  item,
+                );
                 return ExpansionTile(
                   key: Key('admin-content-${item.id}'),
                   leading: Icon(_kindIcon(item.kind)),
-                  title: Text(translation.title),
+                  title: Text(itemTitle),
                   subtitle: Text(
-                    '${_kindLabel(localizations, item.kind)} • '
-                    '${_statusLabel(localizations, item.status)}',
+                    [
+                      _kindLabel(localizations, item.kind),
+                      _statusLabel(localizations, item.status),
+                      if (metadataSummary.isNotEmpty) metadataSummary,
+                    ].join(' • '),
                   ),
                   trailing: PopupMenuButton<String>(
                     key: Key('admin-content-actions-${item.id}'),
@@ -846,11 +1767,30 @@ final class _ContentManagementPanelState
                             .map(
                               (document) => ListTile(
                                 leading: const Icon(Icons.picture_as_pdf),
-                                title: Text(document.originalFilename),
+                                title: Text(
+                                  document.label != null &&
+                                          document.label!.trim().isNotEmpty
+                                      ? '${document.label} (${document.originalFilename})'
+                                      : document.originalFilename,
+                                ),
                                 subtitle: Text(
-                                  localizations.documentPages(
-                                    document.pageCount,
-                                  ),
+                                  [
+                                    filePurposeLabel(
+                                      localizations,
+                                      document.purpose,
+                                    ),
+                                    document.locale.toUpperCase(),
+                                    localizations.documentPages(
+                                      document.pageCount,
+                                    ),
+                                    if (formatPageRange(
+                                          localizations,
+                                          document.startPage,
+                                          document.endPage,
+                                        )
+                                        case final range?)
+                                      range,
+                                  ].join(' • '),
                                 ),
                                 trailing: widget.mode == 'ai'
                                     ? null
@@ -882,7 +1822,8 @@ final class _ContentManagementPanelState
             );
           },
         ),
-      ),
+        );
+      },
     );
   }
 }
@@ -1073,15 +2014,35 @@ final class NamedEditorDialog extends StatefulWidget {
     super.key,
     required this.resource,
     required this.subjects,
+    this.gradeLevels = const [],
     this.existing,
   });
 
   final String resource;
   final List<AdminNamedItem> subjects;
+  final List<AdminGradeLevelDto> gradeLevels;
   final AdminNamedItem? existing;
 
   @override
   State<NamedEditorDialog> createState() => _NamedEditorDialogState();
+}
+
+final class _EditableSubjectMapping {
+  _EditableSubjectMapping({
+    required this.gradeLevelId,
+    this.educationTrack = 'general',
+    this.stream = 'none',
+    this.term = 'full_year',
+    String? academicYear,
+  }) : academicYearController = TextEditingController(text: academicYear ?? '');
+
+  String? gradeLevelId;
+  String educationTrack;
+  String stream;
+  String term;
+  final TextEditingController academicYearController;
+
+  void dispose() => academicYearController.dispose();
 }
 
 final class _NamedEditorDialogState extends State<NamedEditorDialog> {
@@ -1093,12 +2054,14 @@ final class _NamedEditorDialogState extends State<NamedEditorDialog> {
   late final TextEditingController _sortOrder;
   late String _status;
   String? _subjectId;
+  String? _term;
+  late final List<_EditableSubjectMapping> _mappings;
 
   @override
   void initState() {
     super.initState();
-    final english = _translation(widget.existing, 'en');
-    final arabic = _translation(widget.existing, 'ar');
+    final english = findNamedTranslation(widget.existing, 'en');
+    final arabic = findNamedTranslation(widget.existing, 'ar');
     _englishName = TextEditingController(text: english?.name);
     _arabicName = TextEditingController(text: arabic?.name);
     _englishDescription = TextEditingController(text: english?.description);
@@ -1110,6 +2073,20 @@ final class _NamedEditorDialogState extends State<NamedEditorDialog> {
     _subjectId =
         widget.existing?.subjectId ??
         (widget.subjects.isEmpty ? null : widget.subjects.first.id);
+    _term = widget.existing?.term;
+    _mappings =
+        widget.existing?.academicMappings
+            .map(
+              (item) => _EditableSubjectMapping(
+                gradeLevelId: item.gradeLevelId,
+                educationTrack: item.educationTrack,
+                stream: item.stream,
+                term: item.term,
+                academicYear: item.academicYear,
+              ),
+            )
+            .toList(growable: true) ??
+        <_EditableSubjectMapping>[];
   }
 
   @override
@@ -1119,28 +2096,92 @@ final class _NamedEditorDialogState extends State<NamedEditorDialog> {
     _englishDescription.dispose();
     _arabicDescription.dispose();
     _sortOrder.dispose();
+    for (final mapping in _mappings) {
+      mapping.dispose();
+    }
     super.dispose();
   }
 
+  void _addMapping() {
+    setState(() {
+      _mappings.add(
+        _EditableSubjectMapping(
+          gradeLevelId: widget.gradeLevels.firstOrNull?.id,
+        ),
+      );
+    });
+  }
+
+  void _removeMapping(int index) {
+    setState(() {
+      _mappings.removeAt(index).dispose();
+    });
+  }
+
+  void _showValidation(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _submit() {
+    final localizations = AppLocalizations.of(context);
     if (!_key.currentState!.validate()) return;
+    final enName = _englishName.text.trim();
+    final enDescription = _emptyToNull(_englishDescription.text);
+    final arName = _arabicName.text.trim();
+    final arDescription = _emptyToNull(_arabicDescription.text);
+    if ((enName.isEmpty && enDescription != null) ||
+        (arName.isEmpty && arDescription != null)) {
+      _showValidation(localizations.completeLanguagePairRequired);
+      return;
+    }
+    if (enName.isEmpty && arName.isEmpty) {
+      _showValidation(localizations.atLeastOneLanguageRequired);
+      return;
+    }
+    List<SubjectAcademicMappingInput>? academicMappings;
+    if (widget.resource == 'subjects') {
+      academicMappings = [
+        for (var index = 0; index < _mappings.length; index++)
+          if (_mappings[index].gradeLevelId != null)
+            SubjectAcademicMappingInput(
+              gradeLevelId: _mappings[index].gradeLevelId!,
+              educationTrack: _mappings[index].educationTrack,
+              stream: _mappings[index].stream,
+              term: _mappings[index].term,
+              academicYear: normalizeAcademicYear(
+                _mappings[index].academicYearController.text,
+              ),
+              sortOrder: index,
+            ),
+      ];
+    }
     Navigator.of(context).pop(
       _NamedForm(
         subjectId: _subjectId,
         translations: [
-          NamedTranslationInput(
-            locale: 'en',
-            name: _englishName.text,
-            description: _emptyToNull(_englishDescription.text),
-          ),
-          NamedTranslationInput(
-            locale: 'ar',
-            name: _arabicName.text,
-            description: _emptyToNull(_arabicDescription.text),
-          ),
+          if (enName.isNotEmpty)
+            NamedTranslationInput(
+              locale: 'en',
+              name: enName,
+              description: enDescription,
+            ),
+          if (arName.isNotEmpty)
+            NamedTranslationInput(
+              locale: 'ar',
+              name: arName,
+              description: arDescription,
+            ),
         ],
         status: _status,
         sortOrder: int.parse(_sortOrder.text),
+        academicMappings: academicMappings,
+        term: widget.resource == 'chapters' ? _term : null,
+        clearTerm:
+            widget.resource == 'chapters' &&
+            widget.existing?.term != null &&
+            _term == null,
       ),
     );
   }
@@ -1148,16 +2189,18 @@ final class _NamedEditorDialogState extends State<NamedEditorDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     return AlertDialog(
       title: Text(_resourceLabel(localizations, widget.resource)),
       content: SizedBox(
-        width: 620,
+        width: 660,
         child: Form(
           key: _key,
           child: SingleChildScrollView(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (widget.resource == 'chapters')
+                if (widget.resource == 'chapters') ...[
                   DropdownButtonFormField<String>(
                     initialValue: _subjectId,
                     decoration: InputDecoration(
@@ -1167,7 +2210,9 @@ final class _NamedEditorDialogState extends State<NamedEditorDialog> {
                         .map(
                           (item) => DropdownMenuItem(
                             value: item.id,
-                            child: Text(_preferredName(item).name),
+                            child: Text(
+                              preferredNamedTitle(item, languageCode),
+                            ),
                           ),
                         )
                         .toList(growable: false),
@@ -1175,16 +2220,25 @@ final class _NamedEditorDialogState extends State<NamedEditorDialog> {
                         value == null ? localizations.requiredField : null,
                     onChanged: (value) => setState(() => _subjectId = value),
                   ),
-                _requiredText(
-                  _englishName,
-                  localizations.englishName,
-                  localizations,
-                ),
-                _requiredText(
-                  _arabicName,
-                  localizations.arabicName,
-                  localizations,
-                ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: _term,
+                    decoration: InputDecoration(labelText: localizations.term),
+                    items: [
+                      DropdownMenuItem(
+                        value: null,
+                        child: Text(localizations.notSpecified),
+                      ),
+                      for (final term in kEgyptianTerms)
+                        DropdownMenuItem(
+                          value: term,
+                          child: Text(termLabel(localizations, term)),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _term = value),
+                  ),
+                ],
+                _optionalText(_englishName, localizations.englishName, maxLines: 1),
+                _optionalText(_arabicName, localizations.arabicName, maxLines: 1),
                 _optionalText(
                   _englishDescription,
                   localizations.englishDescription,
@@ -1220,6 +2274,186 @@ final class _NamedEditorDialogState extends State<NamedEditorDialog> {
                     ),
                   ],
                 ),
+                if (widget.resource == 'subjects') ...[
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          localizations.subjectMappings,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: widget.gradeLevels.isEmpty
+                            ? null
+                            : _addMapping,
+                        icon: const Icon(Icons.add),
+                        label: Text(localizations.addSubjectMapping),
+                      ),
+                    ],
+                  ),
+                  if (_mappings.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        localizations.noSubjectMappings,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    )
+                  else
+                    for (var index = 0; index < _mappings.length; index++)
+                      Card(
+                        margin: const EdgeInsets.only(top: 8),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      isExpanded: true,
+                                      initialValue:
+                                          widget.gradeLevels.any(
+                                            (g) =>
+                                                g.id ==
+                                                _mappings[index].gradeLevelId,
+                                          )
+                                          ? _mappings[index].gradeLevelId
+                                          : null,
+                                      decoration: InputDecoration(
+                                        labelText: localizations.gradeLevel,
+                                      ),
+                                      items: [
+                                        for (final grade in widget.gradeLevels)
+                                          DropdownMenuItem(
+                                            value: grade.id,
+                                            child: Text(
+                                              gradeLevelLabel(
+                                                grade,
+                                                languageCode,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                      validator: (value) => value == null
+                                          ? localizations.requiredField
+                                          : null,
+                                      onChanged: (value) => setState(
+                                        () => _mappings[index].gradeLevelId =
+                                            value,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip:
+                                        localizations.removeSubjectMapping,
+                                    onPressed: () => _removeMapping(index),
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      isExpanded: true,
+                                      initialValue:
+                                          _mappings[index].educationTrack,
+                                      decoration: InputDecoration(
+                                        labelText: localizations.educationTrack,
+                                      ),
+                                      items: [
+                                        for (final track in kEgyptianTracks)
+                                          DropdownMenuItem(
+                                            value: track,
+                                            child: Text(
+                                              trackLabel(localizations, track),
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (value) => setState(
+                                        () => _mappings[index].educationTrack =
+                                            value!,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      isExpanded: true,
+                                      initialValue: _mappings[index].stream,
+                                      decoration: InputDecoration(
+                                        labelText: localizations.stream,
+                                      ),
+                                      items: [
+                                        for (final stream in kEgyptianStreams)
+                                          DropdownMenuItem(
+                                            value: stream,
+                                            child: Text(
+                                              streamLabel(
+                                                localizations,
+                                                stream,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (value) => setState(
+                                        () => _mappings[index].stream = value!,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      isExpanded: true,
+                                      initialValue: _mappings[index].term,
+                                      decoration: InputDecoration(
+                                        labelText: localizations.term,
+                                      ),
+                                      items: [
+                                        for (final term in kEgyptianTerms)
+                                          DropdownMenuItem(
+                                            value: term,
+                                            child: Text(
+                                              termLabel(localizations, term),
+                                            ),
+                                          ),
+                                      ],
+                                      onChanged: (value) => setState(
+                                        () => _mappings[index].term = value!,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller:
+                                          _mappings[index].academicYearController,
+                                      decoration: InputDecoration(
+                                        labelText: localizations.academicYear,
+                                        hintText:
+                                            localizations.academicYearHint,
+                                      ),
+                                      validator: (value) =>
+                                          isValidAcademicYear(value)
+                                          ? null
+                                          : localizations.invalidAcademicYear,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                ],
               ],
             ),
           ),
@@ -1257,22 +2491,32 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
   late final TextEditingController _arabicTitle;
   late final TextEditingController _englishBody;
   late final TextEditingController _arabicBody;
+  late final TextEditingController _academicYear;
+  late final TextEditingController _authorOrSource;
   late final TextEditingController _sortOrder;
   late String _kind;
   late String _status;
   String? _subjectId;
   String? _chapterId;
   String? _categoryId;
+  String? _resourceType;
+  String? _term;
 
   @override
   void initState() {
     super.initState();
-    final english = _contentTranslation(widget.existing, 'en');
-    final arabic = _contentTranslation(widget.existing, 'ar');
+    final english = findContentTranslation(widget.existing, 'en');
+    final arabic = findContentTranslation(widget.existing, 'ar');
     _englishTitle = TextEditingController(text: english?.title);
     _arabicTitle = TextEditingController(text: arabic?.title);
     _englishBody = TextEditingController(text: english?.body);
     _arabicBody = TextEditingController(text: arabic?.body);
+    _academicYear = TextEditingController(
+      text: widget.existing?.academicYear ?? '',
+    );
+    _authorOrSource = TextEditingController(
+      text: widget.existing?.authorOrSource ?? '',
+    );
     _sortOrder = TextEditingController(
       text: '${widget.existing?.sortOrder ?? 0}',
     );
@@ -1285,6 +2529,8 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
         (widget.data.subjects.isEmpty ? null : widget.data.subjects.first.id);
     _chapterId = widget.existing?.chapterId;
     _categoryId = widget.existing?.categoryId;
+    _resourceType = widget.existing?.resourceType;
+    _term = widget.existing?.term;
   }
 
   @override
@@ -1293,29 +2539,55 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
     _arabicTitle.dispose();
     _englishBody.dispose();
     _arabicBody.dispose();
+    _academicYear.dispose();
+    _authorOrSource.dispose();
     _sortOrder.dispose();
     super.dispose();
   }
 
   void _submit() {
+    final localizations = AppLocalizations.of(context);
     if (!_key.currentState!.validate()) return;
+    final enTitle = _englishTitle.text.trim();
+    final enBody = _emptyToNull(_englishBody.text);
+    final arTitle = _arabicTitle.text.trim();
+    final arBody = _emptyToNull(_arabicBody.text);
+    if ((enTitle.isEmpty && enBody != null) ||
+        (arTitle.isEmpty && arBody != null)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizations.completeLanguagePairRequired)),
+      );
+      return;
+    }
+    if (enTitle.isEmpty && arTitle.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizations.atLeastOneLanguageRequired)),
+      );
+      return;
+    }
     Navigator.of(context).pop(
       _ContentForm(
         kind: _kind,
         subjectId: _subjectId!,
         chapterId: _chapterId,
         categoryId: _categoryId,
+        resourceType: _resourceType,
+        term: _term,
+        academicYear: normalizeAcademicYear(_academicYear.text),
+        authorOrSource: _emptyToNull(_authorOrSource.text),
         translations: [
-          ContentTranslationInput(
-            locale: 'en',
-            title: _englishTitle.text,
-            body: _emptyToNull(_englishBody.text),
-          ),
-          ContentTranslationInput(
-            locale: 'ar',
-            title: _arabicTitle.text,
-            body: _emptyToNull(_arabicBody.text),
-          ),
+          if (enTitle.isNotEmpty)
+            ContentTranslationInput(
+              locale: 'en',
+              title: enTitle,
+              body: enBody,
+            ),
+          if (arTitle.isNotEmpty)
+            ContentTranslationInput(
+              locale: 'ar',
+              title: arTitle,
+              body: arBody,
+            ),
         ],
         status: _status,
         sortOrder: int.parse(_sortOrder.text),
@@ -1326,6 +2598,7 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     final chapters = widget.data.chapters
         .where((item) => item.subjectId == _subjectId)
         .toList(growable: false);
@@ -1366,7 +2639,7 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
                       .map(
                         (item) => DropdownMenuItem(
                           value: item.id,
-                          child: Text(_preferredName(item).name),
+                          child: Text(preferredNamedTitle(item, languageCode)),
                         ),
                       )
                       .toList(growable: false),
@@ -1378,6 +2651,7 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
                   }),
                 ),
                 DropdownButtonFormField<String?>(
+                  key: ValueKey('content-chapter-$_subjectId'),
                   initialValue: _chapterId,
                   decoration: InputDecoration(labelText: localizations.chapter),
                   items: [
@@ -1388,7 +2662,7 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
                     ...chapters.map(
                       (item) => DropdownMenuItem<String?>(
                         value: item.id,
-                        child: Text(_preferredName(item).name),
+                        child: Text(preferredNamedTitle(item, languageCode)),
                       ),
                     ),
                   ],
@@ -1407,22 +2681,90 @@ final class _ContentEditorDialogState extends State<_ContentEditorDialog> {
                     ...widget.data.categories.map(
                       (item) => DropdownMenuItem<String?>(
                         value: item.id,
-                        child: Text(_preferredName(item).name),
+                        child: Text(preferredNamedTitle(item, languageCode)),
                       ),
                     ),
                   ],
                   onChanged: (value) => setState(() => _categoryId = value),
                 ),
-                _requiredText(
-                  _englishTitle,
-                  localizations.englishTitle,
-                  localizations,
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String?>(
+                        isExpanded: true,
+                        initialValue: _resourceType,
+                        decoration: InputDecoration(
+                          labelText: localizations.resourceType,
+                        ),
+                        items: [
+                          DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(localizations.optional),
+                          ),
+                          for (final type in kEgyptianResourceTypes)
+                            DropdownMenuItem<String?>(
+                              value: type,
+                              child: Text(
+                                resourceTypeLabel(localizations, type),
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) =>
+                            setState(() => _resourceType = value),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<String?>(
+                        isExpanded: true,
+                        initialValue: _term,
+                        decoration: InputDecoration(
+                          labelText: localizations.term,
+                        ),
+                        items: [
+                          DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(localizations.optional),
+                          ),
+                          for (final term in kEgyptianTerms)
+                            DropdownMenuItem<String?>(
+                              value: term,
+                              child: Text(termLabel(localizations, term)),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => _term = value),
+                      ),
+                    ),
+                  ],
                 ),
-                _requiredText(
-                  _arabicTitle,
-                  localizations.arabicTitle,
-                  localizations,
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _academicYear,
+                        decoration: InputDecoration(
+                          labelText: localizations.academicYear,
+                          hintText: localizations.academicYearHint,
+                        ),
+                        validator: (value) => isValidAcademicYear(value)
+                            ? null
+                            : localizations.invalidAcademicYear,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _authorOrSource,
+                        decoration: InputDecoration(
+                          labelText: localizations.authorOrSource,
+                          hintText: localizations.authorOrSourceHint,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+                _optionalText(_englishTitle, localizations.englishTitle, maxLines: 1),
+                _optionalText(_arabicTitle, localizations.arabicTitle, maxLines: 1),
                 _optionalText(
                   _englishBody,
                   localizations.englishBody,
@@ -1637,39 +2979,6 @@ IconData _kindIcon(String kind) {
   };
 }
 
-AdminNamedTranslation _preferredName(AdminNamedItem item) {
-  return item.translations.firstWhere(
-    (translation) => translation.locale == 'en',
-    orElse: () => item.translations.first,
-  );
-}
-
-AdminNamedTranslation? _translation(AdminNamedItem? item, String locale) {
-  if (item == null) return null;
-  for (final translation in item.translations) {
-    if (translation.locale == locale) return translation;
-  }
-  return null;
-}
-
-AdminContentTranslation _preferredContent(AdminEducationalContent item) {
-  return item.translations.firstWhere(
-    (translation) => translation.locale == 'en',
-    orElse: () => item.translations.first,
-  );
-}
-
-AdminContentTranslation? _contentTranslation(
-  AdminEducationalContent? item,
-  String locale,
-) {
-  if (item == null) return null;
-  for (final translation in item.translations) {
-    if (translation.locale == locale) return translation;
-  }
-  return null;
-}
-
 String? _emptyToNull(String value) {
   final trimmed = value.trim();
   return trimmed.isEmpty ? null : trimmed;
@@ -1703,10 +3012,15 @@ void _showFailure(BuildContext context) {
 }
 
 final class _NamedData {
-  const _NamedData({required this.items, required this.subjects});
+  const _NamedData({
+    required this.items,
+    required this.subjects,
+    this.gradeLevels = const [],
+  });
 
   final List<AdminNamedItem> items;
   final List<AdminNamedItem> subjects;
+  final List<AdminGradeLevelDto> gradeLevels;
 }
 
 final class _ContentData {
@@ -1715,12 +3029,14 @@ final class _ContentData {
     required this.subjects,
     required this.categories,
     required this.chapters,
+    this.gradeLevels = const [],
   });
 
   final List<AdminEducationalContent> items;
   final List<AdminNamedItem> subjects;
   final List<AdminNamedItem> categories;
   final List<AdminNamedItem> chapters;
+  final List<AdminGradeLevelDto> gradeLevels;
 }
 
 final class _NamedForm {
@@ -1729,12 +3045,18 @@ final class _NamedForm {
     required this.translations,
     required this.status,
     required this.sortOrder,
+    this.academicMappings,
+    this.term,
+    this.clearTerm = false,
   });
 
   final String? subjectId;
   final List<NamedTranslationInput> translations;
   final String status;
   final int sortOrder;
+  final List<SubjectAcademicMappingInput>? academicMappings;
+  final String? term;
+  final bool clearTerm;
 }
 
 final class _ContentForm {
@@ -1743,6 +3065,10 @@ final class _ContentForm {
     required this.subjectId,
     required this.chapterId,
     required this.categoryId,
+    this.resourceType,
+    this.term,
+    this.academicYear,
+    this.authorOrSource,
     required this.translations,
     required this.status,
     required this.sortOrder,
@@ -1752,6 +3078,10 @@ final class _ContentForm {
   final String subjectId;
   final String? chapterId;
   final String? categoryId;
+  final String? resourceType;
+  final String? term;
+  final String? academicYear;
+  final String? authorOrSource;
   final List<ContentTranslationInput> translations;
   final String status;
   final int sortOrder;

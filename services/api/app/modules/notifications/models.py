@@ -52,21 +52,64 @@ class NotificationCampaign(Base):
             "type IN ('quiz_reminder', 'new_content', 'system', 'admin_announcement')",
             name="type_allowed",
         ),
-        CheckConstraint("audience IN ('all', 'group')", name="audience_allowed"),
+        CheckConstraint("audience IN ('all', 'group', 'segment')", name="audience_allowed"),
         CheckConstraint(
-            "(audience = 'all' AND group_id IS NULL) OR "
-            "(audience = 'group' AND group_id IS NOT NULL)",
+            "target_education_track IS NULL OR target_education_track IN "
+            "('general', 'languages', 'azhar', 'technical')",
+            name="target_education_track_allowed",
+        ),
+        CheckConstraint(
+            "target_stage IS NULL OR target_stage IN ('primary', 'preparatory', 'secondary')",
+            name="target_stage_allowed",
+        ),
+        CheckConstraint(
+            "target_stream IS NULL OR target_stream IN "
+            "('none', 'scientific', 'literary', 'sci_science', 'sci_math')",
+            name="target_stream_allowed",
+        ),
+        CheckConstraint(
+            "("
+            "audience = 'all' AND group_id IS NULL "
+            "AND target_education_track IS NULL AND target_stage IS NULL "
+            "AND target_grade_level_id IS NULL AND target_stream IS NULL "
+            "AND target_academic_year IS NULL"
+            ") OR ("
+            "audience = 'group' AND group_id IS NOT NULL "
+            "AND target_education_track IS NULL AND target_stage IS NULL "
+            "AND target_grade_level_id IS NULL AND target_stream IS NULL "
+            "AND target_academic_year IS NULL"
+            ") OR ("
+            "audience = 'segment' AND group_id IS NULL AND ("
+            "target_education_track IS NOT NULL OR target_stage IS NOT NULL "
+            "OR target_grade_level_id IS NOT NULL OR target_stream IS NOT NULL "
+            "OR target_academic_year IS NOT NULL"
+            ")"
+            ")",
             name="audience_group_consistent",
         ),
         Index("ix_notification_campaigns_due", "scheduled_at", "id"),
+        Index(
+            "ix_notification_campaigns_segment",
+            "target_stage",
+            "target_grade_level_id",
+            "target_education_track",
+            "target_stream",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), primary_key=True)
     type: Mapped[str] = mapped_column(String(32), nullable=False)
-    audience: Mapped[str] = mapped_column(String(8), nullable=False)
+    audience: Mapped[str] = mapped_column(String(16), nullable=False)
     group_id: Mapped[UUID | None] = mapped_column(
         PostgreSQLUUID(as_uuid=True), ForeignKey("notification_groups.id", ondelete="RESTRICT")
     )
+    target_education_track: Mapped[str | None] = mapped_column(String(24))
+    target_stage: Mapped[str | None] = mapped_column(String(24))
+    target_grade_level_id: Mapped[UUID | None] = mapped_column(
+        PostgreSQLUUID(as_uuid=True), ForeignKey("grade_levels.id", ondelete="SET NULL")
+    )
+    target_stream: Mapped[str | None] = mapped_column(String(24))
+    target_academic_year: Mapped[str | None] = mapped_column(String(16))
     source_key: Mapped[str | None] = mapped_column(String(120), unique=True)
     title_en: Mapped[str] = mapped_column(String(160), nullable=False)
     title_ar: Mapped[str | None] = mapped_column(String(160))

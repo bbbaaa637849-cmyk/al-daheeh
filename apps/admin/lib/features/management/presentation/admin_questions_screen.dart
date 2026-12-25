@@ -1,8 +1,12 @@
 import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:student_admin/core/academic_structure.dart';
 import 'package:student_admin/features/content/presentation/admin_content_controller.dart';
 import 'package:student_admin/features/management/presentation/admin_operations_controller.dart';
+import 'package:student_admin/features/management/presentation/question_bulk_import_dialog.dart';
+import 'package:student_admin/features/management/presentation/question_groups_dialog.dart';
+import 'package:student_admin/features/management/presentation/question_media_and_math.dart';
 import 'package:student_admin/l10n/generated/app_localizations.dart';
 
 final class AdminQuestionsScreen extends ConsumerStatefulWidget {
@@ -19,7 +23,14 @@ final class _AdminQuestionsScreenState
   late Future<_QuestionData> _future;
   final _items = <AdminQuestionDto>[];
   String? _cursor;
+  String? _gradeLevelId;
   String? _subjectId;
+  String? _chapterId;
+  String? _lessonId;
+  String? _groupId;
+  String? _questionType;
+  String? _cognitiveLevel;
+  String? _term;
   String? _difficulty;
   String? _status;
   bool _loadingMore = false;
@@ -38,18 +49,26 @@ final class _AdminQuestionsScreenState
 
   Future<_QuestionData> _load() async {
     final content = ref.read(adminContentRepositoryProvider);
+    final operations = ref.read(adminOperationsRepositoryProvider);
     final results = await Future.wait<Object>([
-      ref
-          .read(adminOperationsRepositoryProvider)
-          .questions(
-            query: _search.text,
-            subjectId: _subjectId,
-            difficulty: _difficulty,
-            status: _status,
-          ),
-      content.subjects(),
+      operations.questions(
+        query: _search.text,
+        gradeLevelId: _gradeLevelId,
+        subjectId: _subjectId,
+        chapterId: _chapterId,
+        lessonId: _lessonId,
+        groupId: _groupId,
+        questionType: _questionType,
+        cognitiveLevel: _cognitiveLevel,
+        term: _term,
+        difficulty: _difficulty,
+        status: _status,
+      ),
+      content.gradeLevels(),
+      content.subjects(gradeLevelId: _gradeLevelId),
       content.chapters(),
       content.content(kind: 'lesson'),
+      operations.questionGroups(subjectId: _subjectId, limit: 100),
     ]);
     final page = results[0] as AdminQuestionPageDto;
     _items
@@ -57,9 +76,11 @@ final class _AdminQuestionsScreenState
       ..addAll(page.items);
     _cursor = page.nextCursor;
     return _QuestionData(
-      subjects: (results[1] as AdminNamedItemPage).items,
-      chapters: (results[2] as AdminNamedItemPage).items,
-      lessons: (results[3] as AdminContentPage).items,
+      gradeLevels: (results[1] as AdminGradeLevelPageDto).items,
+      subjects: (results[2] as AdminNamedItemPage).items,
+      chapters: (results[3] as AdminNamedItemPage).items,
+      lessons: (results[4] as AdminContentPage).items,
+      passages: (results[5] as AdminQuestionGroupPageDto).items,
     );
   }
 
@@ -73,7 +94,14 @@ final class _AdminQuestionsScreenState
           .read(adminOperationsRepositoryProvider)
           .questions(
             query: _search.text,
+            gradeLevelId: _gradeLevelId,
             subjectId: _subjectId,
+            chapterId: _chapterId,
+            lessonId: _lessonId,
+            groupId: _groupId,
+            questionType: _questionType,
+            cognitiveLevel: _cognitiveLevel,
+            term: _term,
             difficulty: _difficulty,
             status: _status,
             cursor: _cursor,
@@ -89,6 +117,42 @@ final class _AdminQuestionsScreenState
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }
+  }
+
+  Future<void> _openPassages(_QuestionData data) async {
+    final changed = await showQuestionGroupsManagerDialog(
+      context: context,
+      subjects: data.subjects,
+      chapters: data.chapters,
+      lessons: data.lessons,
+      initialSubjectId: _subjectId,
+    );
+    if (changed && mounted) {
+      _refresh();
+    }
+  }
+
+  Future<void> _openBulkImport(_QuestionData data) async {
+    final l = AppLocalizations.of(context);
+    final result = await showQuestionBulkImportDialog(
+      context: context,
+      gradeLevels: data.gradeLevels,
+      subjects: data.subjects,
+      chapters: data.chapters,
+      lessons: data.lessons,
+      passages: data.passages,
+      initialGradeLevelId: _gradeLevelId,
+      initialSubjectId: _subjectId,
+      initialChapterId: _chapterId,
+      initialLessonId: _lessonId,
+      initialGroupId: _groupId,
+      initialTerm: _term,
+    );
+    if (result == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l.importQuestionsComplete(result.createdCount))),
+    );
+    _refresh();
   }
 
   Future<void> _edit(AdminQuestionDto? existing, _QuestionData data) async {
@@ -140,219 +204,535 @@ final class _AdminQuestionsScreenState
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     return FutureBuilder<_QuestionData>(
       future: _future,
-      builder: (context, snapshot) => Column(
-        children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l.questions,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        final availableChapters = data == null
+            ? const <AdminNamedItem>[]
+            : data.chapters
+                  .where((c) => _subjectId == null || c.subjectId == _subjectId)
+                  .toList(growable: false);
+        final availableLessons = data == null
+            ? const <AdminEducationalContent>[]
+            : data.lessons
+                  .where(
+                    (lesson) =>
+                        (_subjectId == null || lesson.subjectId == _subjectId) &&
+                        (_chapterId == null || lesson.chapterId == _chapterId),
+                  )
+                  .toList(growable: false);
+        final availablePassages = data == null
+            ? const <AdminQuestionGroupDto>[]
+            : data.passages
+                  .where(
+                    (group) =>
+                        _subjectId == null || group.subjectId == _subjectId,
+                  )
+                  .toList(growable: false);
+        final validSubjectId =
+            data != null && data.subjects.any((s) => s.id == _subjectId)
+            ? _subjectId
+            : null;
+        final validChapterId = availableChapters.any((c) => c.id == _chapterId)
+            ? _chapterId
+            : null;
+        final validLessonId = availableLessons.any((e) => e.id == _lessonId)
+            ? _lessonId
+            : null;
+        final validGroupId = availablePassages.any((g) => g.id == _groupId)
+            ? _groupId
+            : null;
+        final passageLookup = <String, AdminQuestionGroupDto>{
+          if (data != null)
+            for (final group in data.passages) group.id: group,
+        };
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    Text(
+                      l.questions,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          key: const Key('managePassagesButton'),
+                          onPressed: data != null
+                              ? () => _openPassages(data)
+                              : null,
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: Text(l.managePassages),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('questionBankImportButton'),
+                          onPressed: data != null
+                              ? () => _openBulkImport(data)
+                              : null,
+                          icon: const Icon(Icons.upload_file_outlined),
+                          label: Text(l.importQuestions),
+                        ),
+                        FilledButton.icon(
+                          onPressed: data != null
+                              ? () => _edit(null, data)
+                              : null,
+                          icon: const Icon(Icons.add),
+                          label: Text(l.add),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                FilledButton.icon(
-                  onPressed: snapshot.hasData
-                      ? () => _edit(null, snapshot.requireData)
-                      : null,
-                  icon: const Icon(Icons.add),
-                  label: Text(l.add),
-                ),
-              ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 8),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                SizedBox(
-                  width: 260,
-                  child: TextField(
-                    key: const Key('adminQuestionSearch'),
-                    controller: _search,
-                    onSubmitted: (_) => _refresh(),
-                    decoration: InputDecoration(
-                      labelText: l.searchQuestions,
-                      border: const OutlineInputBorder(),
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: IconButton(
-                        onPressed: _refresh,
-                        icon: const Icon(Icons.arrow_forward),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 8),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  SizedBox(
+                    width: 240,
+                    child: TextField(
+                      key: const Key('adminQuestionSearch'),
+                      controller: _search,
+                      onSubmitted: (_) => _refresh(),
+                      decoration: InputDecoration(
+                        labelText: l.searchQuestions,
+                        border: const OutlineInputBorder(),
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: IconButton(
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.arrow_forward),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SizedBox(
-                  width: 180,
-                  child: DropdownButtonFormField<String?>(
-                    isExpanded: true,
-                    initialValue: _subjectId,
-                    decoration: InputDecoration(labelText: l.subject),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(l.allSubjects)),
-                      if (snapshot.hasData)
-                        for (final item in snapshot.requireData.subjects)
+                  if (data != null && data.gradeLevels.isNotEmpty)
+                    SizedBox(
+                      width: 175,
+                      child: DropdownButtonFormField<String?>(
+                        isExpanded: true,
+                        initialValue: _gradeLevelId,
+                        decoration: InputDecoration(labelText: l.gradeLevel),
+                        items: [
                           DropdownMenuItem(
-                            value: item.id,
-                            child: Text(_name(item)),
+                            value: null,
+                            child: Text(l.allGrades),
                           ),
-                    ],
-                    onChanged: (value) {
-                      _subjectId = value;
-                      _refresh();
-                    },
-                  ),
-                ),
-                SizedBox(
-                  width: 150,
-                  child: DropdownButtonFormField<String?>(
-                    isExpanded: true,
-                    initialValue: _difficulty,
-                    decoration: InputDecoration(labelText: l.difficulty),
-                    items: [
-                      DropdownMenuItem(
-                        value: null,
-                        child: Text(l.allDifficulties),
+                          for (final grade in data.gradeLevels)
+                            DropdownMenuItem(
+                              value: grade.id,
+                              child: Text(gradeLevelLabel(grade, languageCode)),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          _gradeLevelId = value;
+                          _subjectId = null;
+                          _chapterId = null;
+                          _lessonId = null;
+                          _groupId = null;
+                          _refresh();
+                        },
                       ),
-                      DropdownMenuItem(value: 'easy', child: Text(l.easy)),
-                      DropdownMenuItem(value: 'medium', child: Text(l.medium)),
-                      DropdownMenuItem(value: 'hard', child: Text(l.hard)),
-                    ],
-                    onChanged: (value) {
-                      _difficulty = value;
-                      _refresh();
-                    },
-                  ),
-                ),
-                SizedBox(
-                  width: 150,
-                  child: DropdownButtonFormField<String?>(
-                    isExpanded: true,
-                    initialValue: _status,
-                    decoration: InputDecoration(labelText: l.status),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(l.allStatuses)),
-                      DropdownMenuItem(value: 'draft', child: Text(l.draft)),
-                      DropdownMenuItem(
-                        value: 'published',
-                        child: Text(l.published),
-                      ),
-                      DropdownMenuItem(
-                        value: 'archived',
-                        child: Text(l.archived),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      _status = value;
-                      _refresh();
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: snapshot.connectionState != ConnectionState.done
-                ? Center(
-                    child: CircularProgressIndicator(semanticsLabel: l.loading),
-                  )
-                : snapshot.hasError
-                ? Center(
-                    child: OutlinedButton(
-                      onPressed: _refresh,
-                      child: Text(l.retry),
                     ),
-                  )
-                : _items.isEmpty
-                ? Center(child: Text(l.empty))
-                : ListView.builder(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      20,
-                      8,
-                      20,
-                      20,
-                    ),
-                    itemCount: _items.length + (_cursor == null ? 0 : 1),
-                    itemBuilder: (context, index) {
-                      if (index == _items.length) {
-                        return Center(
-                          child: OutlinedButton(
-                            onPressed: _loadingMore ? null : _loadMore,
-                            child: Text(l.loadMore),
-                          ),
-                        );
-                      }
-                      final item = _items[index];
-                      final translation = _questionTranslation(item, 'en');
-                      return Card(
-                        child: ExpansionTile(
-                          key: Key('admin-question-${item.id}'),
-                          title: Text(translation.questionText),
-                          subtitle: Text(
-                            '${_difficultyLabel(l, item.difficulty)} • '
-                            '${_statusLabel(l, item.status)} • ${item.marks} ${l.marks}',
-                          ),
-                          trailing: Wrap(
-                            children: [
-                              IconButton(
-                                tooltip: l.edit,
-                                onPressed: () =>
-                                    _edit(item, snapshot.requireData),
-                                icon: const Icon(Icons.edit_outlined),
+                  SizedBox(
+                    width: 175,
+                    child: DropdownButtonFormField<String?>(
+                      key: ValueKey('filter-subject-$_gradeLevelId'),
+                      isExpanded: true,
+                      initialValue: validSubjectId,
+                      decoration: InputDecoration(labelText: l.subject),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(l.allSubjects),
+                        ),
+                        if (data != null)
+                          for (final item in data.subjects)
+                            DropdownMenuItem(
+                              value: item.id,
+                              child: Text(
+                                preferredNamedTitle(item, languageCode),
                               ),
-                              IconButton(
-                                tooltip: l.delete,
-                                onPressed: () => _delete(item),
-                                icon: const Icon(Icons.delete_outline),
+                            ),
+                      ],
+                      onChanged: (value) {
+                        _subjectId = value;
+                        _chapterId = null;
+                        _lessonId = null;
+                        _groupId = null;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  if (availableChapters.isNotEmpty)
+                    SizedBox(
+                      width: 165,
+                      child: DropdownButtonFormField<String?>(
+                        key: ValueKey('filter-chapter-$validSubjectId'),
+                        isExpanded: true,
+                        initialValue: validChapterId,
+                        decoration: InputDecoration(labelText: l.chapter),
+                        items: [
+                          DropdownMenuItem(
+                            value: null,
+                            child: Text(l.allChapters),
+                          ),
+                          for (final item in availableChapters)
+                            DropdownMenuItem(
+                              value: item.id,
+                              child: Text(
+                                preferredNamedTitle(item, languageCode),
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          _chapterId = value;
+                          _lessonId = null;
+                          _refresh();
+                        },
+                      ),
+                    ),
+                  if (availableLessons.isNotEmpty)
+                    SizedBox(
+                      width: 165,
+                      child: DropdownButtonFormField<String?>(
+                        key: ValueKey(
+                          'filter-lesson-$validSubjectId-$validChapterId',
+                        ),
+                        isExpanded: true,
+                        initialValue: validLessonId,
+                        decoration: InputDecoration(labelText: l.lesson),
+                        items: [
+                          DropdownMenuItem(
+                            value: null,
+                            child: Text(l.allLessons),
+                          ),
+                          for (final item in availableLessons)
+                            DropdownMenuItem(
+                              value: item.id,
+                              child: Text(
+                                preferredContentTitle(item, languageCode),
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          _lessonId = value;
+                          _refresh();
+                        },
+                      ),
+                    ),
+                  if (availablePassages.isNotEmpty)
+                    SizedBox(
+                      width: 165,
+                      child: DropdownButtonFormField<String?>(
+                        key: ValueKey('filter-passage-$validSubjectId'),
+                        isExpanded: true,
+                        initialValue: validGroupId,
+                        decoration: InputDecoration(labelText: l.passage),
+                        items: [
+                          DropdownMenuItem(
+                            value: null,
+                            child: Text(l.allPassages),
+                          ),
+                          for (final group in availablePassages)
+                            DropdownMenuItem(
+                              value: group.id,
+                              child: Text(
+                                preferredQuestionGroupTitle(
+                                  group,
+                                  languageCode,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          _groupId = value;
+                          _refresh();
+                        },
+                      ),
+                    ),
+                  SizedBox(
+                    width: 155,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _questionType,
+                      decoration: InputDecoration(labelText: l.questionType),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(l.allQuestionTypes),
+                        ),
+                        for (final type in kQuestionTypes)
+                          DropdownMenuItem(
+                            value: type,
+                            child: Text(questionTypeLabel(l, type)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _questionType = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 155,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _cognitiveLevel,
+                      decoration: InputDecoration(labelText: l.cognitiveLevel),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(l.allCognitiveLevels),
+                        ),
+                        for (final level in kCognitiveLevels)
+                          DropdownMenuItem(
+                            value: level,
+                            child: Text(cognitiveLevelLabel(l, level)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _cognitiveLevel = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 140,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _term,
+                      decoration: InputDecoration(labelText: l.term),
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(l.allTerms)),
+                        for (final term in kEgyptianTerms)
+                          DropdownMenuItem(
+                            value: term,
+                            child: Text(termLabel(l, term)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        _term = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 140,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _difficulty,
+                      decoration: InputDecoration(labelText: l.difficulty),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(l.allDifficulties),
+                        ),
+                        DropdownMenuItem(value: 'easy', child: Text(l.easy)),
+                        DropdownMenuItem(
+                          value: 'medium',
+                          child: Text(l.medium),
+                        ),
+                        DropdownMenuItem(value: 'hard', child: Text(l.hard)),
+                      ],
+                      onChanged: (value) {
+                        _difficulty = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 140,
+                    child: DropdownButtonFormField<String?>(
+                      isExpanded: true,
+                      initialValue: _status,
+                      decoration: InputDecoration(labelText: l.status),
+                      items: [
+                        DropdownMenuItem(
+                          value: null,
+                          child: Text(l.allStatuses),
+                        ),
+                        DropdownMenuItem(value: 'draft', child: Text(l.draft)),
+                        DropdownMenuItem(
+                          value: 'published',
+                          child: Text(l.published),
+                        ),
+                        DropdownMenuItem(
+                          value: 'archived',
+                          child: Text(l.archived),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        _status = value;
+                        _refresh();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: snapshot.connectionState != ConnectionState.done
+                  ? Center(
+                      child: CircularProgressIndicator(
+                        semanticsLabel: l.loading,
+                      ),
+                    )
+                  : snapshot.hasError
+                  ? Center(
+                      child: OutlinedButton(
+                        onPressed: _refresh,
+                        child: Text(l.retry),
+                      ),
+                    )
+                  : _items.isEmpty
+                  ? Center(child: Text(l.empty))
+                  : ListView.builder(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        20,
+                        8,
+                        20,
+                        20,
+                      ),
+                      itemCount: _items.length + (_cursor == null ? 0 : 1),
+                      itemBuilder: (context, index) {
+                        if (index == _items.length) {
+                          return Center(
+                            child: OutlinedButton(
+                              onPressed: _loadingMore ? null : _loadMore,
+                              child: Text(l.loadMore),
+                            ),
+                          );
+                        }
+                        final item = _items[index];
+                        final translation = preferredQuestionTranslation(
+                          item,
+                          languageCode,
+                        );
+                        final metadata = formatQuestionMetadataSummary(l, item);
+                        final passage = item.groupId == null
+                            ? null
+                            : passageLookup[item.groupId!];
+                        return Card(
+                          child: ExpansionTile(
+                            key: Key('admin-question-${item.id}'),
+                            title: Text(translation.questionText),
+                            subtitle: Text(
+                              '${_difficultyLabel(l, item.difficulty)} • '
+                              '${_statusLabel(l, item.status)} • '
+                              '${formatMarks(item.marks)} ${l.marks}'
+                              '${metadata.isNotEmpty ? ' • $metadata' : ''}',
+                            ),
+                            trailing: Wrap(
+                              children: [
+                                IconButton(
+                                  tooltip: l.edit,
+                                  onPressed: () =>
+                                      _edit(item, snapshot.requireData),
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: l.delete,
+                                  onPressed: () => _delete(item),
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
+                              ],
+                            ),
+                            children: [
+                              if (containsMathMarkup(translation.questionText))
+                                ListTile(
+                                  leading: const Icon(Icons.functions_rounded),
+                                  title: Text(
+                                    renderReadableMathPreview(
+                                      translation.questionText,
+                                    ),
+                                  ),
+                                ),
+                              if (passage != null)
+                                ListTile(
+                                  leading: const Icon(Icons.menu_book_outlined),
+                                  title: Text(
+                                    '${l.passage}: ${preferredQuestionGroupTitle(passage, languageCode)}',
+                                  ),
+                                ),
+                              if (item.imageMediaId != null)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16,
+                                    4,
+                                    16,
+                                    8,
+                                  ),
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: AuthenticatedQuestionImage(
+                                      mediaId: item.imageMediaId!,
+                                    ),
+                                  ),
+                                ),
+                              if (item.options.isNotEmpty)
+                                for (final option in item.options)
+                                  ListTile(
+                                    title: Text(
+                                      '${formatOptionLetter(option.key, languageCode)}: '
+                                      '${preferredOptionText(option, languageCode)}',
+                                    ),
+                                  ),
+                              ListTile(
+                                title: Text(
+                                  '${item.questionType == 'essay' ? l.modelAnswerRubric : l.correctAnswer}: '
+                                  '${formatCorrectAnswer(l, item.questionType, item.correctAnswer, languageCode)}'
+                                  '${item.questionType == 'numerical' && item.unit != null && item.unit!.isNotEmpty ? ' ${item.unit}' : ''}'
+                                  '${item.questionType == 'numerical' && item.numericTolerance != null ? ' (±${item.numericTolerance})' : ''}',
+                                ),
+                              ),
+                              ListTile(
+                                title: Text(
+                                  '${l.explanation}: ${translation.explanation}',
+                                ),
                               ),
                             ],
                           ),
-                          children: [
-                            if (item.options.isNotEmpty)
-                              for (final option in item.options)
-                                ListTile(
-                                  title: Text(
-                                    '${option.key}: '
-                                    '${_optionText(option, 'en')}',
-                                  ),
-                                ),
-                            ListTile(
-                              title: Text(
-                                '${l.correctAnswer}: ${item.correctAnswer}',
-                              ),
-                            ),
-                            ListTile(
-                              title: Text(
-                                '${l.explanation}: ${translation.explanation}',
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
 final class _QuestionData {
   const _QuestionData({
+    required this.gradeLevels,
     required this.subjects,
     required this.chapters,
     required this.lessons,
+    required this.passages,
   });
 
+  final List<AdminGradeLevelDto> gradeLevels;
   final List<AdminNamedItem> subjects;
   final List<AdminNamedItem> chapters;
   final List<AdminEducationalContent> lessons;
+  final List<AdminQuestionGroupDto> passages;
 }
 
 final class _QuestionEditor extends StatefulWidget {
@@ -370,39 +750,71 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
   late String? _subjectId = widget.existing?.subjectId;
   late String? _chapterId = widget.existing?.chapterId;
   late String? _lessonId = widget.existing?.lessonId;
+  late String? _groupId = widget.existing?.groupId;
   late String _difficulty = widget.existing?.difficulty ?? 'medium';
   late String _type = widget.existing?.questionType ?? 'multiple_choice';
   late String _status = widget.existing?.status ?? 'draft';
+  late String? _cognitiveLevel = widget.existing?.cognitiveLevel;
+  late String? _term = widget.existing?.term;
+  late String? _imageMediaId = widget.existing?.imageMediaId;
   late Object? _answer = widget.existing?.correctAnswer ?? 'A';
+  late final Set<String> _multiAnswers = _initialMultiAnswers(widget.existing);
+
   late final _englishQuestion = TextEditingController(
-    text: _questionTranslation(widget.existing, 'en').questionText,
+    text: findQuestionTranslation(widget.existing, 'en').questionText,
   );
   late final _arabicQuestion = TextEditingController(
-    text: _questionTranslation(widget.existing, 'ar').questionText,
+    text: findQuestionTranslation(widget.existing, 'ar').questionText,
   );
   late final _englishExplanation = TextEditingController(
-    text: _questionTranslation(widget.existing, 'en').explanation,
+    text: findQuestionTranslation(widget.existing, 'en').explanation,
   );
   late final _arabicExplanation = TextEditingController(
-    text: _questionTranslation(widget.existing, 'ar').explanation,
+    text: findQuestionTranslation(widget.existing, 'ar').explanation,
   );
   late final _marks = TextEditingController(
-    text: '${widget.existing?.marks ?? 1}',
+    text: formatMarks(widget.existing?.marks ?? 1),
   );
   late final _unit = TextEditingController(text: widget.existing?.unit ?? '');
+  late final _numericTolerance = TextEditingController(
+    text: widget.existing?.numericTolerance == null
+        ? ''
+        : '${widget.existing!.numericTolerance}',
+  );
   late final _partialKeywords = TextEditingController(
     text: widget.existing?.partialCreditKeywords.join(', ') ?? '',
+  );
+  late final _sourceTag = TextEditingController(
+    text: widget.existing?.sourceTag ?? '',
+  );
+  late final _examYear = TextEditingController(
+    text: widget.existing?.examYear == null ? '' : '${widget.existing!.examYear}',
   );
   late final _answerText = TextEditingController(
     text:
         widget.existing?.questionType == 'short_answer' ||
-            widget.existing?.questionType == 'numerical'
+            widget.existing?.questionType == 'numerical' ||
+            widget.existing?.questionType == 'essay'
         ? '${widget.existing?.correctAnswer ?? ''}'
         : '',
   );
+  late TextEditingController _activeMathTarget = _arabicQuestion;
   final _optionKeys = <String>[];
   final _optionEnglish = <TextEditingController>[];
   final _optionArabic = <TextEditingController>[];
+
+  static Set<String> _initialMultiAnswers(AdminQuestionDto? existing) {
+    if (existing?.questionType == 'multi_select' &&
+        existing?.correctAnswer is List) {
+      return (existing!.correctAnswer as List)
+          .map((item) => item.toString().trim().toUpperCase())
+          .toSet();
+    }
+    return <String>{'A'};
+  }
+
+  bool get _usesOptions =>
+      _type == 'multiple_choice' || _type == 'multi_select';
 
   @override
   void initState() {
@@ -415,10 +827,10 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
       for (final option in options) {
         _optionKeys.add(option.key);
         _optionEnglish.add(
-          TextEditingController(text: _optionText(option, 'en')),
+          TextEditingController(text: findOptionText(option, 'en')),
         );
         _optionArabic.add(
-          TextEditingController(text: _optionText(option, 'ar')),
+          TextEditingController(text: findOptionText(option, 'ar')),
         );
       }
     }
@@ -434,8 +846,10 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
     if (_optionKeys.length <= 2) return;
     _optionEnglish.removeLast().dispose();
     _optionArabic.removeLast().dispose();
-    _optionKeys.removeLast();
+    final removed = _optionKeys.removeLast();
     if (!_optionKeys.contains(_answer)) _answer = _optionKeys.first;
+    _multiAnswers.remove(removed);
+    if (_multiAnswers.isEmpty) _multiAnswers.add(_optionKeys.first);
   }
 
   @override
@@ -447,7 +861,10 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
       _arabicExplanation,
       _marks,
       _unit,
+      _numericTolerance,
       _partialKeywords,
+      _sourceTag,
+      _examYear,
       _answerText,
       ..._optionEnglish,
       ..._optionArabic,
@@ -460,33 +877,96 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
   void _save() {
     final l = AppLocalizations.of(context);
     if (!_form.currentState!.validate()) return;
-    if (_subjectId == null ||
-        (_arabicQuestion.text.trim().isEmpty !=
-            _arabicExplanation.text.trim().isEmpty)) {
+    if (_subjectId == null) {
       _showValidation(l.requiredField);
       return;
     }
-    Object answer;
-    List<QuestionOptionInputDto> options = [];
-    if (_type == 'multiple_choice') {
-      if (_optionEnglish.any((item) => item.text.trim().isEmpty) ||
-          !_optionKeys.contains(_answer) ||
-          (_arabicQuestion.text.trim().isNotEmpty &&
-              _optionArabic.any((item) => item.text.trim().isEmpty))) {
-        _showValidation(l.requiredField);
+    final enQuestion = _englishQuestion.text.trim();
+    final enExplanation = _englishExplanation.text.trim();
+    final arQuestion = _arabicQuestion.text.trim();
+    final arExplanation = _arabicExplanation.text.trim();
+    final hasEn = enQuestion.isNotEmpty || enExplanation.isNotEmpty;
+    final completeEn = enQuestion.isNotEmpty && enExplanation.isNotEmpty;
+    final hasAr = arQuestion.isNotEmpty || arExplanation.isNotEmpty;
+    final completeAr = arQuestion.isNotEmpty && arExplanation.isNotEmpty;
+    if ((hasEn && !completeEn) || (hasAr && !completeAr)) {
+      _showValidation(l.completeLanguagePairRequired);
+      return;
+    }
+    if (!completeEn && !completeAr) {
+      _showValidation(l.atLeastOneLanguageRequired);
+      return;
+    }
+
+    final parsedMarks = double.tryParse(_marks.text.trim());
+    if (parsedMarks == null ||
+        !parsedMarks.isFinite ||
+        parsedMarks <= 0 ||
+        parsedMarks > 1000) {
+      _showValidation(l.invalidNumber);
+      return;
+    }
+
+    double? parsedTolerance;
+    if (_type == 'numerical' && _numericTolerance.text.trim().isNotEmpty) {
+      parsedTolerance = double.tryParse(_numericTolerance.text.trim());
+      if (parsedTolerance == null ||
+          !parsedTolerance.isFinite ||
+          parsedTolerance < 0) {
+        _showValidation(l.invalidNumber);
         return;
       }
-      answer = _answer as String;
+    }
+
+    int? parsedExamYear;
+    if (_examYear.text.trim().isNotEmpty) {
+      parsedExamYear = int.tryParse(_examYear.text.trim());
+      if (parsedExamYear == null ||
+          parsedExamYear < 1950 ||
+          parsedExamYear > 2100) {
+        _showValidation(l.invalidExamYear);
+        return;
+      }
+    }
+
+    Object answer;
+    List<QuestionOptionInputDto> options = [];
+    if (_usesOptions) {
+      if ((completeEn &&
+              _optionEnglish.any((item) => item.text.trim().isEmpty)) ||
+          (completeAr &&
+              _optionArabic.any((item) => item.text.trim().isEmpty))) {
+        _showValidation(l.completeLanguagePairRequired);
+        return;
+      }
+      if (_type == 'multiple_choice') {
+        if (!_optionKeys.contains(_answer)) {
+          _showValidation(l.requiredField);
+          return;
+        }
+        answer = _answer as String;
+      } else {
+        final ordered = [
+          for (final key in _optionKeys)
+            if (_multiAnswers.contains(key)) key,
+        ];
+        if (ordered.isEmpty) {
+          _showValidation(l.selectAtLeastOneOption);
+          return;
+        }
+        answer = ordered;
+      }
       options = [
         for (var index = 0; index < _optionKeys.length; index++)
           QuestionOptionInputDto(
             key: _optionKeys[index],
             translations: [
-              QuestionOptionTranslationInputDto(
-                locale: 'en',
-                text: _optionEnglish[index].text.trim(),
-              ),
-              if (_arabicQuestion.text.trim().isNotEmpty)
+              if (completeEn)
+                QuestionOptionTranslationInputDto(
+                  locale: 'en',
+                  text: _optionEnglish[index].text.trim(),
+                ),
+              if (completeAr)
                 QuestionOptionTranslationInputDto(
                   locale: 'ar',
                   text: _optionArabic[index].text.trim(),
@@ -510,38 +990,51 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
       }
       answer = _answerText.text.trim();
     }
+
+    final trimmedSource = _sourceTag.text.trim();
+    final trimmedUnit = _unit.text.trim();
     Navigator.pop(
       context,
       QuestionMutationInputDto(
         subjectId: _subjectId!,
         chapterId: _chapterId,
         lessonId: _lessonId,
+        groupId: _groupId,
         difficulty: _difficulty,
         questionType: _type,
         translations: [
-          QuestionTranslationInputDto(
-            locale: 'en',
-            questionText: _englishQuestion.text.trim(),
-            explanation: _englishExplanation.text.trim(),
-          ),
-          if (_arabicQuestion.text.trim().isNotEmpty)
+          if (completeEn)
+            QuestionTranslationInputDto(
+              locale: 'en',
+              questionText: enQuestion,
+              explanation: enExplanation,
+            ),
+          if (completeAr)
             QuestionTranslationInputDto(
               locale: 'ar',
-              questionText: _arabicQuestion.text.trim(),
-              explanation: _arabicExplanation.text.trim(),
+              questionText: arQuestion,
+              explanation: arExplanation,
             ),
         ],
         options: options,
         correctAnswer: answer,
-        marks: int.parse(_marks.text),
-        unit: _type == 'numerical' ? _unit.text.trim() : null,
-        partialCreditKeywords: _type == 'short_answer'
+        marks: parsedMarks,
+        unit: _type == 'numerical' && trimmedUnit.isNotEmpty
+            ? trimmedUnit
+            : null,
+        numericTolerance: _type == 'numerical' ? parsedTolerance : null,
+        partialCreditKeywords: _type == 'short_answer' || _type == 'essay'
             ? _partialKeywords.text
                   .split(',')
                   .map((item) => item.trim())
                   .where((item) => item.isNotEmpty)
                   .toList()
             : const [],
+        cognitiveLevel: _cognitiveLevel,
+        sourceTag: trimmedSource.isEmpty ? null : trimmedSource,
+        examYear: parsedExamYear,
+        term: _term,
+        imageMediaId: _imageMediaId,
         status: _status,
       ),
     );
@@ -554,62 +1047,94 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     final chapters = widget.data.chapters
         .where((item) => item.subjectId == _subjectId)
-        .toList();
+        .toList(growable: false);
+    final validChapterId = chapters.any((c) => c.id == _chapterId)
+        ? _chapterId
+        : null;
     final lessons = widget.data.lessons
+        .where(
+          (item) =>
+              item.subjectId == _subjectId &&
+              (validChapterId == null || item.chapterId == validChapterId),
+        )
+        .toList(growable: false);
+    final validLessonId = lessons.any((e) => e.id == _lessonId)
+        ? _lessonId
+        : null;
+    final passages = widget.data.passages
         .where((item) => item.subjectId == _subjectId)
-        .toList();
+        .toList(growable: false);
+    final validGroupId = passages.any((g) => g.id == _groupId)
+        ? _groupId
+        : null;
+
     return AlertDialog(
       title: Text(widget.existing == null ? l.addQuestion : l.editQuestion),
       content: SizedBox(
-        width: 640,
-        height: MediaQuery.sizeOf(context).height * .7,
+        width: 680,
+        height: MediaQuery.sizeOf(context).height * .76,
         child: Form(
           key: _form,
           child: ListView(
             key: const Key('question-editor-list'),
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _subjectId,
                 decoration: InputDecoration(labelText: l.subject),
                 items: [
                   for (final item in widget.data.subjects)
-                    DropdownMenuItem(value: item.id, child: Text(_name(item))),
+                    DropdownMenuItem(
+                      value: item.id,
+                      child: Text(preferredNamedTitle(item, languageCode)),
+                    ),
                 ],
                 validator: (value) => value == null ? l.requiredField : null,
                 onChanged: (value) => setState(() {
                   _subjectId = value;
                   _chapterId = null;
                   _lessonId = null;
+                  _groupId = null;
                 }),
               ),
               DropdownButtonFormField<String?>(
                 key: ValueKey('chapter-$_subjectId'),
-                initialValue: _chapterId,
+                isExpanded: true,
+                initialValue: validChapterId,
                 decoration: InputDecoration(labelText: l.chapter),
                 items: [
                   DropdownMenuItem(value: null, child: Text(l.optional)),
                   for (final item in chapters)
-                    DropdownMenuItem(value: item.id, child: Text(_name(item))),
+                    DropdownMenuItem(
+                      value: item.id,
+                      child: Text(preferredNamedTitle(item, languageCode)),
+                    ),
                 ],
-                onChanged: (value) => setState(() => _chapterId = value),
+                onChanged: (value) => setState(() {
+                  _chapterId = value;
+                  _lessonId = null;
+                }),
               ),
               DropdownButtonFormField<String?>(
-                key: ValueKey('lesson-$_subjectId'),
-                initialValue: _lessonId,
+                key: ValueKey('lesson-$_subjectId-$validChapterId'),
+                isExpanded: true,
+                initialValue: validLessonId,
                 decoration: InputDecoration(labelText: l.lesson),
                 items: [
                   DropdownMenuItem(value: null, child: Text(l.optional)),
                   for (final item in lessons)
                     DropdownMenuItem(
                       value: item.id,
-                      child: Text(_contentTitle(item)),
+                      child: Text(preferredContentTitle(item, languageCode)),
                     ),
                 ],
                 onChanged: (value) => setState(() => _lessonId = value),
               ),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _difficulty,
                 decoration: InputDecoration(labelText: l.difficulty),
                 items: [
@@ -620,67 +1145,89 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
                 onChanged: (value) => setState(() => _difficulty = value!),
               ),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _type,
                 decoration: InputDecoration(labelText: l.questionType),
                 items: [
-                  DropdownMenuItem(
-                    value: 'multiple_choice',
-                    child: Text(l.multipleChoice),
-                  ),
-                  DropdownMenuItem(
-                    value: 'true_false',
-                    child: Text(l.trueFalse),
-                  ),
-                  DropdownMenuItem(
-                    value: 'numerical',
-                    child: Text(l.numerical),
-                  ),
-                  DropdownMenuItem(
-                    value: 'short_answer',
-                    child: Text(l.shortAnswer),
-                  ),
+                  for (final type in kQuestionTypes)
+                    DropdownMenuItem(
+                      value: type,
+                      child: Text(questionTypeLabel(l, type)),
+                    ),
                 ],
                 onChanged: (value) => setState(() {
                   _type = value!;
-                  _answer = value == 'true_false' ? true : _optionKeys.first;
+                  if (value == 'true_false') {
+                    _answer = true;
+                  } else if (value == 'multiple_choice') {
+                    _answer = _optionKeys.first;
+                  } else if (value == 'multi_select') {
+                    if (_multiAnswers.isEmpty) {
+                      _multiAnswers.add(_optionKeys.first);
+                    }
+                  }
                 }),
               ),
-              _requiredField(
-                _englishQuestion,
-                l.englishQuestion,
-                l,
+              TextFormField(
+                controller: _englishQuestion,
+                onTap: () => _activeMathTarget = _englishQuestion,
+                decoration: InputDecoration(labelText: l.englishQuestion),
                 maxLines: 3,
               ),
-              _requiredField(
-                _englishExplanation,
-                l.englishExplanation,
-                l,
+              TextFormField(
+                controller: _englishExplanation,
+                onTap: () => _activeMathTarget = _englishExplanation,
+                decoration: InputDecoration(labelText: l.englishExplanation),
                 maxLines: 3,
               ),
               TextFormField(
                 controller: _arabicQuestion,
+                onTap: () => _activeMathTarget = _arabicQuestion,
                 decoration: InputDecoration(labelText: l.arabicQuestion),
                 maxLines: 3,
               ),
               TextFormField(
                 controller: _arabicExplanation,
+                onTap: () => _activeMathTarget = _arabicExplanation,
                 decoration: InputDecoration(labelText: l.arabicExplanation),
                 maxLines: 3,
               ),
-              if (_type == 'multiple_choice') ...[
+              MathAuthoringHelper(
+                targetController: () => _activeMathTarget,
+                previewControllers: [
+                  _arabicQuestion,
+                  _englishQuestion,
+                  _arabicExplanation,
+                  _englishExplanation,
+                ],
+              ),
+              AssessmentImagePickerField(
+                label: l.questionImage,
+                mediaId: _imageMediaId,
+                onChanged: (id) => setState(() => _imageMediaId = id),
+              ),
+              if (_usesOptions) ...[
                 for (var index = 0; index < _optionKeys.length; index++) ...[
-                  Text('${l.option} ${_optionKeys[index]}'),
-                  _requiredField(
-                    _optionEnglish[index],
-                    l.englishOption,
-                    l,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      '${l.option} ${formatOptionLetter(_optionKeys[index], languageCode)}',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ),
+                  TextFormField(
                     key: Key('question-option-en-$index'),
+                    controller: _optionEnglish[index],
+                    onTap: () => _activeMathTarget = _optionEnglish[index],
+                    decoration: InputDecoration(labelText: l.englishOption),
                   ),
                   TextFormField(
                     controller: _optionArabic[index],
+                    onTap: () => _activeMathTarget = _optionArabic[index],
                     decoration: InputDecoration(labelText: l.arabicOption),
                   ),
                 ],
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   children: [
@@ -698,18 +1245,48 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
                     ),
                   ],
                 ),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(_optionKeys.join()),
-                  initialValue: _optionKeys.contains(_answer)
-                      ? _answer as String
-                      : _optionKeys.first,
-                  decoration: InputDecoration(labelText: l.correctAnswer),
-                  items: [
-                    for (final key in _optionKeys)
-                      DropdownMenuItem(value: key, child: Text(key)),
-                  ],
-                  onChanged: (value) => setState(() => _answer = value),
-                ),
+                if (_type == 'multiple_choice')
+                  DropdownButtonFormField<String>(
+                    key: ValueKey('mc-${_optionKeys.join()}'),
+                    initialValue: _optionKeys.contains(_answer)
+                        ? _answer as String
+                        : _optionKeys.first,
+                    decoration: InputDecoration(labelText: l.correctAnswer),
+                    items: [
+                      for (final key in _optionKeys)
+                        DropdownMenuItem(
+                          value: key,
+                          child: Text(formatOptionLetter(key, languageCode)),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _answer = value),
+                  )
+                else ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    '${l.correctAnswer} — ${l.multiSelectAnswerHint}',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final key in _optionKeys)
+                        FilterChip(
+                          label: Text(formatOptionLetter(key, languageCode)),
+                          selected: _multiAnswers.contains(key),
+                          onSelected: (selected) => setState(() {
+                            if (selected) {
+                              _multiAnswers.add(key);
+                            } else {
+                              _multiAnswers.remove(key);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
               ] else if (_type == 'true_false')
                 DropdownButtonFormField<bool>(
                   initialValue: _answer is bool ? _answer as bool : true,
@@ -721,8 +1298,13 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
                   onChanged: (value) => setState(() => _answer = value),
                 )
               else
-                _requiredField(_answerText, l.correctAnswer, l),
-              if (_type == 'numerical')
+                _requiredField(
+                  _answerText,
+                  _type == 'essay' ? l.modelAnswerRubric : l.correctAnswer,
+                  l,
+                  maxLines: _type == 'essay' ? 4 : 1,
+                ),
+              if (_type == 'numerical') ...[
                 TextFormField(
                   controller: _unit,
                   decoration: InputDecoration(
@@ -730,7 +1312,24 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
                   ),
                   maxLength: 32,
                 ),
-              if (_type == 'short_answer')
+                TextFormField(
+                  controller: _numericTolerance,
+                  decoration: InputDecoration(
+                    labelText: l.numericToleranceOptional,
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) return null;
+                    final parsed = double.tryParse(value.trim());
+                    return parsed == null || !parsed.isFinite || parsed < 0
+                        ? l.invalidNumber
+                        : null;
+                  },
+                ),
+              ],
+              if (_type == 'short_answer' || _type == 'essay')
                 TextFormField(
                   controller: _partialKeywords,
                   decoration: InputDecoration(
@@ -741,11 +1340,86 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
               TextFormField(
                 controller: _marks,
                 decoration: InputDecoration(labelText: l.marks),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                validator: (value) {
+                  final number = double.tryParse((value ?? '').trim());
+                  return number == null ||
+                          !number.isFinite ||
+                          number <= 0 ||
+                          number > 1000
+                      ? l.invalidNumber
+                      : null;
+                },
+              ),
+              const Divider(height: 24),
+              DropdownButtonFormField<String?>(
+                key: ValueKey('passage-$_subjectId'),
+                isExpanded: true,
+                initialValue: validGroupId,
+                decoration: InputDecoration(labelText: l.passage),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.noPassage)),
+                  for (final group in passages)
+                    DropdownMenuItem(
+                      value: group.id,
+                      child: Text(
+                        preferredQuestionGroupTitle(group, languageCode),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _groupId = value),
+              ),
+              DropdownButtonFormField<String?>(
+                isExpanded: true,
+                initialValue: _cognitiveLevel,
+                decoration: InputDecoration(labelText: l.cognitiveLevel),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.optional)),
+                  for (final level in kCognitiveLevels)
+                    DropdownMenuItem(
+                      value: level,
+                      child: Text(cognitiveLevelLabel(l, level)),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _cognitiveLevel = value),
+              ),
+              DropdownButtonFormField<String?>(
+                isExpanded: true,
+                initialValue: _term,
+                decoration: InputDecoration(labelText: l.term),
+                items: [
+                  DropdownMenuItem(value: null, child: Text(l.optional)),
+                  for (final term in kEgyptianTerms)
+                    DropdownMenuItem(
+                      value: term,
+                      child: Text(termLabel(l, term)),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _term = value),
+              ),
+              TextFormField(
+                controller: _sourceTag,
+                decoration: InputDecoration(
+                  labelText: l.sourceTag,
+                  hintText: l.sourceTagHint,
+                ),
+                maxLength: 120,
+              ),
+              TextFormField(
+                controller: _examYear,
+                decoration: InputDecoration(
+                  labelText: l.examYear,
+                  hintText: l.examYearHint,
+                ),
                 keyboardType: TextInputType.number,
                 validator: (value) {
-                  final number = int.tryParse(value ?? '');
-                  return number == null || number < 1 || number > 1000
-                      ? l.invalidNumber
+                  if (value == null || value.trim().isEmpty) return null;
+                  final year = int.tryParse(value.trim());
+                  return year == null || year < 1950 || year > 2100
+                      ? l.invalidExamYear
                       : null;
                 },
               ),
@@ -775,48 +1449,6 @@ final class _QuestionEditorState extends State<_QuestionEditor> {
       ],
     );
   }
-}
-
-QuestionTranslationDto _questionTranslation(
-  AdminQuestionDto? item,
-  String locale,
-) {
-  if (item == null) {
-    return QuestionTranslationDto(
-      locale: locale,
-      questionText: '',
-      explanation: '',
-    );
-  }
-  for (final translation in item.translations) {
-    if (translation.locale == locale) return translation;
-  }
-  return QuestionTranslationDto(
-    locale: locale,
-    questionText: '',
-    explanation: '',
-  );
-}
-
-String _optionText(AdminQuestionOptionDto item, String locale) {
-  for (final translation in item.translations) {
-    if (translation.locale == locale) return translation.text;
-  }
-  return '';
-}
-
-String _name(AdminNamedItem item) {
-  for (final translation in item.translations) {
-    if (translation.locale == 'en') return translation.name;
-  }
-  return item.translations.first.name;
-}
-
-String _contentTitle(AdminEducationalContent item) {
-  for (final translation in item.translations) {
-    if (translation.locale == 'en') return translation.title;
-  }
-  return item.translations.first.title;
 }
 
 String _difficultyLabel(AppLocalizations l, String value) => switch (value) {
