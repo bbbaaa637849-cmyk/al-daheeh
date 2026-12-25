@@ -273,6 +273,9 @@ final class _AdminAccountsScreenState
         style: TextStyle(
           fontWeight: heading ? FontWeight.w800 : FontWeight.w500,
         ),
+        maxLines: heading ? 1 : null,
+        softWrap: heading ? false : null,
+        overflow: heading ? TextOverflow.visible : null,
         child: child,
       ),
     );
@@ -290,14 +293,14 @@ final class _AdminAccountsScreenState
                     1: FlexColumnWidth(2.8),
                     2: FlexColumnWidth(1.2),
                     3: FlexColumnWidth(2.0),
-                    4: FixedColumnWidth(72),
+                    4: FixedColumnWidth(112),
                   }
                 : const {
                     0: FlexColumnWidth(3),
                     1: FlexColumnWidth(1.4),
                     2: FlexColumnWidth(1.4),
                     3: FlexColumnWidth(2.3),
-                    4: FixedColumnWidth(72),
+                    4: FixedColumnWidth(112),
                   },
             border: TableBorder(
               horizontalInside: BorderSide(
@@ -310,14 +313,53 @@ final class _AdminAccountsScreenState
                   color: Theme.of(context).colorScheme.surfaceContainerLow,
                 ),
                 children: [
-                  cell(Text(l.displayName), heading: true),
                   cell(
-                    Text(showAcademicColumn ? l.academicProfile : l.role),
+                    Text(
+                      l.displayName,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     heading: true,
                   ),
-                  cell(Text(l.accountStatus), heading: true),
-                  cell(Text(l.activeSessions), heading: true),
-                  cell(Text(l.actions), heading: true),
+                  cell(
+                    Text(
+                      showAcademicColumn ? l.academicProfile : l.role,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    heading: true,
+                  ),
+                  cell(
+                    Text(
+                      l.accountStatus,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    heading: true,
+                  ),
+                  cell(
+                    Text(
+                      l.activeSessions,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    heading: true,
+                  ),
+                  cell(
+                    Center(
+                      child: Text(
+                        l.actions,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.visible,
+                      ),
+                    ),
+                    heading: true,
+                  ),
                 ],
               ),
               for (final account in _items)
@@ -362,7 +404,7 @@ final class _AdminAccountsScreenState
                             )
                           : const SizedBox.shrink(),
                     ),
-                    cell(_actions(account, l)),
+                    cell(Center(child: _actions(account, l))),
                   ],
                 ),
             ],

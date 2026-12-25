@@ -168,6 +168,7 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     String? stream,
     String? term,
     String? academicYear,
+    bool? ragIndexed,
     String? cursor,
     int limit = 25,
   }) => _client.listAdminContent(
@@ -184,6 +185,7 @@ final class ApiAdminContentRepository implements AdminContentRepository {
     stream: stream,
     term: term,
     academicYear: academicYear,
+    ragIndexed: ragIndexed,
     cursor: cursor,
     limit: limit,
   );

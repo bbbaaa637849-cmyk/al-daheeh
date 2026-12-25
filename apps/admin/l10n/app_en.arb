@@ -486,5 +486,14 @@
   "@passRateShort": {"placeholders": {"rate": {"type": "String"}}},
   "avgScoreShort": "Avg: {score}%",
   "@avgScoreShort": {"placeholders": {"score": {"type": "String"}}},
-  "notAvailableShort": "N/A"
+  "notAvailableShort": "N/A",
+  "aiIndexingStatus": "Indexing status",
+  "allIndexingStatuses": "All statuses",
+  "aiStatusIndexed": "Indexed",
+  "aiStatusIndexedChunks": "Indexed ({count} chunks)",
+  "@aiStatusIndexedChunks": {"placeholders": {"count": {"type": "int"}}},
+  "aiStatusNotIndexed": "Not indexed",
+  "aiStatusProcessing": "Processing",
+  "aiStatusQueued": "Queued",
+  "aiStatusFailed": "Indexing failed"
 }

@@ -625,9 +625,13 @@ final class AdminEducationalContent {
     this.term,
     this.academicYear,
     this.authorOrSource,
+    this.ragIndexed = false,
+    this.ragStatus = 'not_indexed',
+    this.ragChunkCount = 0,
   });
 
   factory AdminEducationalContent.fromJson(Map<String, Object?> json) {
+    final ragIndexed = json['rag_indexed'] == true;
     return AdminEducationalContent(
       id: _requiredString(json, 'id'),
       kind: _requiredString(json, 'kind'),
@@ -646,6 +650,11 @@ final class AdminEducationalContent {
       term: _optionalString(json, 'term'),
       academicYear: _optionalString(json, 'academic_year'),
       authorOrSource: _optionalString(json, 'author_or_source'),
+      ragIndexed: ragIndexed,
+      ragStatus:
+          _optionalString(json, 'rag_status') ??
+          (ragIndexed ? 'indexed' : 'not_indexed'),
+      ragChunkCount: _optionalInt(json, 'rag_chunk_count') ?? 0,
     );
   }
 
@@ -662,6 +671,9 @@ final class AdminEducationalContent {
   final String? term;
   final String? academicYear;
   final String? authorOrSource;
+  final bool ragIndexed;
+  final String ragStatus;
+  final int ragChunkCount;
 }
 
 final class AdminContentPage {

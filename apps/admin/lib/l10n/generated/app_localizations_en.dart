@@ -1497,4 +1497,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notAvailableShort => 'N/A';
+
+  @override
+  String get aiIndexingStatus => 'Indexing status';
+
+  @override
+  String get allIndexingStatuses => 'All statuses';
+
+  @override
+  String get aiStatusIndexed => 'Indexed';
+
+  @override
+  String aiStatusIndexedChunks(int count) {
+    return 'Indexed ($count chunks)';
+  }
+
+  @override
+  String get aiStatusNotIndexed => 'Not indexed';
+
+  @override
+  String get aiStatusProcessing => 'Processing';
+
+  @override
+  String get aiStatusQueued => 'Queued';
+
+  @override
+  String get aiStatusFailed => 'Indexing failed';
 }

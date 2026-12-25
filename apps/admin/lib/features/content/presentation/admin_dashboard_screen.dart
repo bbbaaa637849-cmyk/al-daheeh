@@ -1137,6 +1137,7 @@ final class _ContentManagementPanelState
   String? _educationTrack;
   String? _stream;
   String? _term;
+  bool? _ragIndexed;
   bool _loadingMore = false;
 
   AdminContentRepository get _repository =>
@@ -1171,6 +1172,7 @@ final class _ContentManagementPanelState
         stream: _stream,
         term: _term,
         academicYear: normalizeAcademicYear(_academicYear.text),
+        ragIndexed: widget.mode == 'ai' ? _ragIndexed : null,
       );
       final lookupsFuture = _lookups ??= Future.wait<Object>([
         _repository.subjects(),
@@ -1220,6 +1222,7 @@ final class _ContentManagementPanelState
         stream: _stream,
         term: _term,
         academicYear: normalizeAcademicYear(_academicYear.text),
+        ragIndexed: widget.mode == 'ai' ? _ragIndexed : null,
         cursor: _cursor,
       );
       if (mounted) {
@@ -1410,6 +1413,7 @@ final class _ContentManagementPanelState
       context: context,
       builder: (_) => _RagManagementDialog(item: item, repository: _repository),
     );
+    if (mounted) _refresh();
   }
 
   @override
@@ -1688,6 +1692,36 @@ final class _ContentManagementPanelState
                   },
                 ),
               ),
+              if (widget.mode == 'ai')
+                SizedBox(
+                  width: 175,
+                  child: DropdownButtonFormField<bool?>(
+                    key: const Key('adminAiIndexingStatusFilter'),
+                    isExpanded: true,
+                    initialValue: _ragIndexed,
+                    decoration: InputDecoration(
+                      labelText: localizations.aiIndexingStatus,
+                    ),
+                    items: [
+                      DropdownMenuItem<bool?>(
+                        value: null,
+                        child: Text(localizations.allIndexingStatuses),
+                      ),
+                      DropdownMenuItem<bool?>(
+                        value: true,
+                        child: Text(localizations.aiStatusIndexed),
+                      ),
+                      DropdownMenuItem<bool?>(
+                        value: false,
+                        child: Text(localizations.aiStatusNotIndexed),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      _ragIndexed = value;
+                      _refresh();
+                    },
+                  ),
+                ),
             ],
           ),
         ),
@@ -1716,17 +1750,28 @@ final class _ContentManagementPanelState
                   localizations,
                   item,
                 );
+                final subtitleText = [
+                  _kindLabel(localizations, item.kind),
+                  _statusLabel(localizations, item.status),
+                  if (metadataSummary.isNotEmpty) metadataSummary,
+                ].join(' • ');
                 return ExpansionTile(
                   key: Key('admin-content-${item.id}'),
                   leading: Icon(_kindIcon(item.kind)),
                   title: Text(itemTitle),
-                  subtitle: Text(
-                    [
-                      _kindLabel(localizations, item.kind),
-                      _statusLabel(localizations, item.status),
-                      if (metadataSummary.isNotEmpty) metadataSummary,
-                    ].join(' • '),
-                  ),
+                  subtitle: widget.mode == 'ai'
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(subtitleText),
+                            const SizedBox(height: 6),
+                            _RagIndexingStatusBadge(
+                              item: item,
+                              localizations: localizations,
+                            ),
+                          ],
+                        )
+                      : Text(subtitleText),
                   trailing: PopupMenuButton<String>(
                     key: Key('admin-content-actions-${item.id}'),
                     tooltip: localizations.actions,
@@ -1824,6 +1869,82 @@ final class _ContentManagementPanelState
         ),
         );
       },
+    );
+  }
+}
+
+final class _RagIndexingStatusBadge extends StatelessWidget {
+  const _RagIndexingStatusBadge({
+    required this.item,
+    required this.localizations,
+  });
+
+  final AdminEducationalContent item;
+  final AppLocalizations localizations;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = item.ragIndexed ? 'indexed' : item.ragStatus;
+    final (Color bg, Color fg, IconData icon, String label) = switch (status) {
+      'indexed' => (
+        Colors.green.withValues(alpha: 0.14),
+        Colors.green.shade800,
+        Icons.check_circle_outline,
+        item.ragChunkCount > 0
+            ? localizations.aiStatusIndexedChunks(item.ragChunkCount)
+            : localizations.aiStatusIndexed,
+      ),
+      'processing' => (
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+        Icons.sync,
+        localizations.aiStatusProcessing,
+      ),
+      'queued' => (
+        scheme.secondaryContainer,
+        scheme.onSecondaryContainer,
+        Icons.schedule,
+        localizations.aiStatusQueued,
+      ),
+      'failed' => (
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+        Icons.error_outline,
+        localizations.aiStatusFailed,
+      ),
+      _ => (
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+        Icons.radio_button_unchecked,
+        localizations.aiStatusNotIndexed,
+      ),
+    };
+    return Container(
+      key: Key('admin-rag-status-${item.id}'),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 10,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: fg),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

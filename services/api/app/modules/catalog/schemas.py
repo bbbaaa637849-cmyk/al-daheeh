@@ -21,6 +21,7 @@ ResourceType = Literal[
 ]
 FilePurpose = Literal["primary_pdf", "attachment"]
 OcrStatus = Literal["not_needed", "not_requested", "queued", "processing", "completed", "failed"]
+RagIndexStatus = Literal["not_indexed", "queued", "processing", "indexed", "failed"]
 EducationTrack = Literal["general", "languages", "azhar", "technical"]
 EducationStage = Literal["primary", "preparatory", "secondary"]
 AcademicStream = Literal["none", "scientific", "literary", "sci_science", "sci_math"]
@@ -589,6 +590,9 @@ class ContentAdmin(BaseModel):
     published_at: datetime | None
     translations: list[ContentTranslation]
     files: list[FileSummary]
+    rag_indexed: bool = False
+    rag_status: RagIndexStatus = "not_indexed"
+    rag_chunk_count: int = 0
     created_at: datetime
     updated_at: datetime
 

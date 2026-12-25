@@ -478,3 +478,33 @@ final class _MathAuthoringHelperState extends State<MathAuthoringHelper> {
     );
   }
 }
+
+/// Safely renders plain text or inline/display LaTeX (`$...$` / `$$...$$`)
+/// with Unicode math formatting and LTR Bidi isolation for math spans.
+final class MathPreviewText extends StatelessWidget {
+  const MathPreviewText(
+    this.text, {
+    super.key,
+    this.style,
+    this.maxLines,
+    this.overflow,
+    this.softWrap,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final bool? softWrap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      formatMathDisplayText(text),
+      style: style,
+      maxLines: maxLines,
+      overflow: overflow,
+      softWrap: softWrap,
+    );
+  }
+}

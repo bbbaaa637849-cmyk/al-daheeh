@@ -74,6 +74,7 @@ abstract interface class AdminContentRepository {
     String? stream,
     String? term,
     String? academicYear,
+    bool? ragIndexed,
     String? cursor,
     int limit,
   });

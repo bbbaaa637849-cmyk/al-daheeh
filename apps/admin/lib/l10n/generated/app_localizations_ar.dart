@@ -985,11 +985,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get academicYear => 'العام الدراسي';
 
   @override
-  String get academicYearHint => 'مثال: 2026-2027';
+  String get academicYearHint => 'مثال: ⁦2026-2027⁩';
 
   @override
   String get invalidAcademicYear =>
-      'أدخل عامًا دراسيًا مثل 2026-2027 (سنتان متتاليتان).';
+      'أدخل عامًا دراسيًا مثل ⁦2026-2027⁩ (سنتان متتاليتان).';
 
   @override
   String get academicProfile => 'الملف الأكاديمي';
@@ -1489,4 +1489,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notAvailableShort => 'غير متاح';
+
+  @override
+  String get aiIndexingStatus => 'حالة الفهرسة';
+
+  @override
+  String get allIndexingStatuses => 'الكل';
+
+  @override
+  String get aiStatusIndexed => 'مفهرس';
+
+  @override
+  String aiStatusIndexedChunks(int count) {
+    return 'مفهرس ($count جزء)';
+  }
+
+  @override
+  String get aiStatusNotIndexed => 'غير مفهرس';
+
+  @override
+  String get aiStatusProcessing => 'جارٍ المعالجة';
+
+  @override
+  String get aiStatusQueued => 'في الطابور';
+
+  @override
+  String get aiStatusFailed => 'فشل الفهرسة';
 }

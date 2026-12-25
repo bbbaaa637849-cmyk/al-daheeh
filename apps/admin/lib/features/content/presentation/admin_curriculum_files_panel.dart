@@ -21,6 +21,7 @@ final class _AdminCurriculumFilesPanelState
   static const _pageLimit = 25;
 
   final _search = TextEditingController();
+  final _academicYear = TextEditingController();
   late Future<_CurriculumFilesData> _future;
   final _items = <AdminEducationalContent>[];
   String? _nextCursor;
@@ -53,11 +54,13 @@ final class _AdminCurriculumFilesPanelState
   @override
   void dispose() {
     _search.dispose();
+    _academicYear.dispose();
     super.dispose();
   }
 
   bool get _hasActiveFilters =>
       _search.text.trim().isNotEmpty ||
+      _academicYear.text.trim().isNotEmpty ||
       _stage != null ||
       _gradeLevelId != null ||
       _educationTrack != null ||
@@ -72,6 +75,7 @@ final class _AdminCurriculumFilesPanelState
 
   Future<_CurriculumFilesData> _load() async {
     final query = _search.text.trim();
+    final academicYear = normalizeAcademicYear(_academicYear.text);
     final results = await Future.wait<Object>([
       _repository.gradeLevels(limit: 100),
       _repository.namedPage(
@@ -81,6 +85,7 @@ final class _AdminCurriculumFilesPanelState
         educationTrack: _educationTrack,
         stream: _stream,
         term: _term,
+        academicYear: academicYear,
         limit: 100,
       ),
       _repository.namedPage(
@@ -103,6 +108,7 @@ final class _AdminCurriculumFilesPanelState
         educationTrack: _educationTrack,
         stream: _stream,
         term: _term,
+        academicYear: academicYear,
         limit: _pageLimit,
       ),
     ]);
@@ -130,6 +136,7 @@ final class _AdminCurriculumFilesPanelState
     setState(() => _loadingMore = true);
     try {
       final query = _search.text.trim();
+      final academicYear = normalizeAcademicYear(_academicYear.text);
       final page = await _repository.contentPage(
         query: query.isEmpty ? null : query,
         kind: _kind,
@@ -143,6 +150,7 @@ final class _AdminCurriculumFilesPanelState
         educationTrack: _educationTrack,
         stream: _stream,
         term: _term,
+        academicYear: academicYear,
         cursor: _nextCursor,
         limit: _pageLimit,
       );
@@ -160,6 +168,7 @@ final class _AdminCurriculumFilesPanelState
 
   void _clearFilters() {
     _search.clear();
+    _academicYear.clear();
     _stage = null;
     _gradeLevelId = null;
     _educationTrack = null;
@@ -171,6 +180,18 @@ final class _AdminCurriculumFilesPanelState
     _kind = null;
     _resourceType = null;
     _status = null;
+    _reload();
+  }
+
+  void _applyAcademicYearFilter() {
+    if (!isValidAcademicYear(_academicYear.text)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).invalidAcademicYear)),
+      );
+      return;
+    }
+    _subjectId = null;
+    _chapterId = null;
     _reload();
   }
 
@@ -886,6 +907,23 @@ final class _AdminCurriculumFilesPanelState
                       _chapterId = null;
                       _reload();
                     },
+                  ),
+                ),
+                SizedBox(
+                  width: 165,
+                  child: TextField(
+                    key: const Key('curriculumPdfAcademicYearFilter'),
+                    controller: _academicYear,
+                    decoration: InputDecoration(
+                      labelText: l.academicYear,
+                      hintText: l.academicYearHint,
+                      suffixIcon: IconButton(
+                        tooltip: l.search,
+                        onPressed: _applyAcademicYearFilter,
+                        icon: const Icon(Icons.arrow_forward_rounded),
+                      ),
+                    ),
+                    onSubmitted: (_) => _applyAcademicYearFilter(),
                   ),
                 ),
                 SizedBox(

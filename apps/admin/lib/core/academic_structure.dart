@@ -75,6 +75,15 @@ const _arabicOptionLetters = <String, String>{
 
 final _academicYearPattern = RegExp(r'^(\d{4})[-/](\d{4})$');
 
+/// Wraps LTR numeric ranges or inline math expressions with Unicode
+/// Left-to-Right Isolate (LRI U+2066 .. PDI U+2069) so RTL Arabic layouts do
+/// not reverse ranges such as `2026-2027` or `1-2`.
+String isolateLtr(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return value;
+  return '\u2066$trimmed\u2069';
+}
+
 String? normalizeAcademicYear(String? raw) {
   if (raw == null) return null;
   final trimmed = raw.trim().replaceAll('/', '-');
@@ -206,7 +215,7 @@ String formatQuizAcademicSummary(
       streamLabel(l, quiz.stream!),
     if (quiz.term != null) termLabel(l, quiz.term!),
     if (quiz.academicYear != null && quiz.academicYear!.trim().isNotEmpty)
-      quiz.academicYear!,
+      isolateLtr(quiz.academicYear!),
     if (quiz.maxAttempts != null) l.attemptsLimitDisplay(quiz.maxAttempts!),
     if (quiz.reviewPolicy != 'immediate')
       quizReviewPolicyLabel(l, quiz.reviewPolicy),
@@ -240,7 +249,7 @@ String formatNotificationSegmentSummary(
       streamLabel(l, item.targetStream!),
     if (item.targetAcademicYear != null &&
         item.targetAcademicYear!.trim().isNotEmpty)
-      item.targetAcademicYear!,
+      isolateLtr(item.targetAcademicYear!),
   ];
   return parts.isEmpty ? l.notificationsSegmentAudience : parts.join(' • ');
 }
@@ -292,7 +301,7 @@ String formatQuestionMetadataSummary(
     if (item.cognitiveLevel != null)
       cognitiveLevelLabel(l, item.cognitiveLevel!),
     if (item.term != null) termLabel(l, item.term!),
-    if (item.examYear != null) '${item.examYear}',
+    if (item.examYear != null) isolateLtr('${item.examYear}'),
     if (item.sourceTag != null && item.sourceTag!.trim().isNotEmpty)
       item.sourceTag!.trim(),
   ];
@@ -481,6 +490,30 @@ String renderReadableMathPreview(String raw) {
   return text;
 }
 
+final _dollarMathSpanPattern = RegExp(r'\$\$(.+?)\$\$|\$([^$\n]+?)\$', dotAll: true);
+
+/// Safely formats a text string containing inline/display LaTeX (`$...$` or
+/// `$$...$$`) or LaTeX math tokens into readable Unicode math with LTR Bidi
+/// isolation for math spans. Falls back cleanly to [raw] for plain or malformed
+/// text.
+String formatMathDisplayText(String raw) {
+  if (raw.isEmpty || !containsMathMarkup(raw)) return raw;
+  try {
+    if (_dollarMathSpanPattern.hasMatch(raw)) {
+      return raw.replaceAllMapped(_dollarMathSpanPattern, (match) {
+        final inner = (match.group(1) ?? match.group(2) ?? '').trim();
+        if (inner.isEmpty) return match.group(0)!;
+        final rendered = renderReadableMathPreview(inner).trim();
+        return rendered.isEmpty ? match.group(0)! : isolateLtr(rendered);
+      });
+    }
+    final rendered = renderReadableMathPreview(raw);
+    return rendered.trim().isEmpty ? raw : rendered;
+  } on Object {
+    return raw;
+  }
+}
+
 String? formatPageRange(
   AppLocalizations l,
   int? startPage,
@@ -489,7 +522,11 @@ String? formatPageRange(
   if (startPage == null && endPage == null) return null;
   final start = startPage ?? 1;
   final end = endPage ?? start;
-  return l.pageRangeDisplay(start, end);
+  final rawRange = '$start-$end';
+  return l.pageRangeDisplay(start, end).replaceFirst(
+    rawRange,
+    isolateLtr(rawRange),
+  );
 }
 
 String formatResourceMetadataSummary(
@@ -500,7 +537,7 @@ String formatResourceMetadataSummary(
     if (item.resourceType != null) resourceTypeLabel(l, item.resourceType!),
     if (item.term != null) termLabel(l, item.term!),
     if (item.academicYear != null && item.academicYear!.trim().isNotEmpty)
-      item.academicYear!,
+      isolateLtr(item.academicYear!),
     if (item.authorOrSource != null && item.authorOrSource!.trim().isNotEmpty)
       item.authorOrSource!,
   ];
@@ -539,7 +576,7 @@ String formatAcademicMappingSummary(
     if (mapping.stream != 'none') streamLabel(l, mapping.stream),
     termLabel(l, mapping.term),
     if (mapping.academicYear != null && mapping.academicYear!.trim().isNotEmpty)
-      mapping.academicYear!,
+      isolateLtr(mapping.academicYear!),
   ];
   return parts.join(' • ');
 }
@@ -568,7 +605,7 @@ String formatStudentAcademicSummary(
     if (user.stream != null && user.stream != 'none')
       streamLabel(l, user.stream!),
     if (user.academicYear != null && user.academicYear!.trim().isNotEmpty)
-      user.academicYear!,
+      isolateLtr(user.academicYear!),
   ];
   return parts.isEmpty ? l.academicProfileUnset : parts.join(' • ');
 }

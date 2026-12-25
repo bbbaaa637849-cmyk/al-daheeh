@@ -4,10 +4,11 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, exists, or_, select, tuple_
+from sqlalchemy import delete, exists, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.modules.ai.models import DocumentIngestion
 from app.modules.catalog.models import (
     Chapter,
     ChapterTranslation,
@@ -499,6 +500,7 @@ class CatalogRepository:
         stream: str | None = None,
         term: str | None = None,
         academic_year: str | None = None,
+        rag_indexed: bool | None = None,
     ) -> list[ContentItem]:
         statement = (
             select(ContentItem).order_by(ContentItem.sort_order, ContentItem.id).limit(limit)
@@ -571,6 +573,14 @@ class CatalogRepository:
             if not content_ids:
                 return []
             statement = statement.where(ContentItem.id.in_(content_ids))
+        if rag_indexed is not None:
+            completed_rag = exists(
+                select(DocumentIngestion.id).where(
+                    DocumentIngestion.content_id == ContentItem.id,
+                    DocumentIngestion.status == "completed",
+                )
+            )
+            statement = statement.where(completed_rag if rag_indexed else ~completed_rag)
         if cursor is not None:
             statement = statement.where(
                 tuple_(ContentItem.sort_order, ContentItem.id) > (cursor.sort_order, cursor.id)
@@ -664,6 +674,43 @@ class CatalogRepository:
             )
         ).all()
         return _group_by(rows, "content_id")
+
+    async def rag_summaries(
+        self, content_ids: list[UUID]
+    ) -> dict[UUID, tuple[bool, str, int]]:
+        if not content_ids:
+            return {}
+        rows = (
+            await self._session.execute(
+                select(
+                    DocumentIngestion.content_id,
+                    DocumentIngestion.status,
+                    func.coalesce(func.sum(DocumentIngestion.chunk_count), 0),
+                )
+                .where(DocumentIngestion.content_id.in_(content_ids))
+                .group_by(DocumentIngestion.content_id, DocumentIngestion.status)
+            )
+        ).all()
+        by_content: dict[UUID, dict[str, int]] = {}
+        for content_id, ingestion_status, chunk_sum in rows:
+            by_content.setdefault(content_id, {})[ingestion_status] = int(chunk_sum or 0)
+        summaries: dict[UUID, tuple[bool, str, int]] = {}
+        for content_id in content_ids:
+            statuses = by_content.get(content_id)
+            if not statuses:
+                summaries[content_id] = (False, "not_indexed", 0)
+                continue
+            if "completed" in statuses:
+                summaries[content_id] = (True, "indexed", statuses["completed"])
+            elif "processing" in statuses:
+                summaries[content_id] = (False, "processing", 0)
+            elif "queued" in statuses:
+                summaries[content_id] = (False, "queued", 0)
+            elif "failed" in statuses:
+                summaries[content_id] = (False, "failed", 0)
+            else:
+                summaries[content_id] = (False, "not_indexed", 0)
+        return summaries
 
     async def touch(
         self, model: GradeLevel | Subject | EducationalCategory | Chapter | ContentItem

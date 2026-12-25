@@ -1297,6 +1297,7 @@ final class _AdminContentFake implements AdminContentRepository {
     String? stream,
     String? term,
     String? academicYear,
+    bool? ragIndexed,
     String? cursor,
     int limit = 25,
   }) {

@@ -1506,6 +1506,7 @@ final class ApiClient {
     String? stream,
     String? term,
     String? academicYear,
+    bool? ragIndexed,
     String? query,
     String? status,
     int limit = 100,
@@ -1525,6 +1526,7 @@ final class ApiClient {
       if (term != null) 'term': term,
       if (academicYear != null && academicYear.trim().isNotEmpty)
         'academic_year': academicYear.trim(),
+      if (ragIndexed != null) 'rag_indexed': '$ragIndexed',
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (status != null) 'publication_status': status,
       if (cursor != null) 'cursor': cursor,

@@ -63,6 +63,7 @@ from app.modules.catalog.schemas import (
     NamedTranslation,
     OcrStatus,
     PublicationStatus,
+    RagIndexStatus,
     ResourceType,
     SubjectAcademicMapping,
     SubjectAcademicMappingInput,
@@ -683,6 +684,7 @@ class CatalogService:
         stream: AcademicStream | None = None,
         term: AcademicTerm | None = None,
         academic_year: str | None = None,
+        rag_indexed: bool | None = None,
     ) -> ContentAdminPage:
         rows = await self._catalog.list_content(
             cursor=decode_sort_cursor(cursor),
@@ -701,6 +703,7 @@ class CatalogService:
             stream=stream,
             term=term,
             academic_year=academic_year,
+            rag_indexed=rag_indexed,
         )
         visible, next_cursor = _sorted_page(rows, limit)
         return ContentAdminPage(items=await self._content_admins(visible), next_cursor=next_cursor)
@@ -833,8 +836,15 @@ class CatalogService:
         ids = [row.id for row in rows]
         translations = await self._catalog.content_translations(ids)
         files = await self._files.files_for_content(ids)
+        rag_summaries = await self._catalog.rag_summaries(ids)
         return [
-            _content_admin(row, translations.get(row.id, []), files.get(row.id, [])) for row in rows
+            _content_admin(
+                row,
+                translations.get(row.id, []),
+                files.get(row.id, []),
+                rag_summaries.get(row.id, (False, "not_indexed", 0)),
+            )
+            for row in rows
         ]
 
     async def validate_question_classification(
@@ -1219,7 +1229,9 @@ def _content_admin(
     content: ContentItem,
     translations: list[ContentTranslationModel],
     files: list[tuple[ContentFile, StoredFile]],
+    rag_summary: tuple[bool, str, int] = (False, "not_indexed", 0),
 ) -> ContentAdmin:
+    rag_indexed, rag_status, rag_chunk_count = rag_summary
     return ContentAdmin(
         id=content.id,
         kind=cast(ContentKind, content.kind),
@@ -1243,6 +1255,9 @@ def _content_admin(
             for item in translations
         ],
         files=[_file_summary(association, stored) for association, stored in files],
+        rag_indexed=rag_indexed,
+        rag_status=cast(RagIndexStatus, rag_status),
+        rag_chunk_count=rag_chunk_count,
         created_at=content.created_at,
         updated_at=content.updated_at,
     )

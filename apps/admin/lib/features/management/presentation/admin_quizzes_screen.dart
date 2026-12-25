@@ -5,6 +5,7 @@ import 'package:student_admin/core/academic_structure.dart';
 import 'package:student_admin/features/content/presentation/admin_content_controller.dart';
 import 'package:student_admin/features/management/presentation/admin_operations_controller.dart';
 import 'package:student_admin/features/management/presentation/question_bulk_import_dialog.dart';
+import 'package:student_admin/features/management/presentation/question_media_and_math.dart';
 import 'package:student_admin/l10n/generated/app_localizations.dart';
 
 final class AdminQuizzesScreen extends ConsumerStatefulWidget {
@@ -863,7 +864,7 @@ final class _QuizManagementCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
+                          child: MathPreviewText(
                             data.question(preview[index].questionId) == null
                                 ? l.questionPreviewUnavailable
                                 : preferredQuestionTranslation(
@@ -1523,7 +1524,7 @@ final class _QuizEditorState extends ConsumerState<_QuizEditor> {
               for (final question in _questions)
                 CheckboxListTile(
                   key: Key('quiz-question-${question.id}'),
-                  title: Text(
+                  title: MathPreviewText(
                     preferredQuestionTranslation(
                       question,
                       languageCode,

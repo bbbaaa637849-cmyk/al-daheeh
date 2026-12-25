@@ -20,6 +20,8 @@ final class AdminQuestionsScreen extends ConsumerStatefulWidget {
 final class _AdminQuestionsScreenState
     extends ConsumerState<AdminQuestionsScreen> {
   final _search = TextEditingController();
+  final _sourceTag = TextEditingController();
+  final _examYear = TextEditingController();
   late Future<_QuestionData> _future;
   final _items = <AdminQuestionDto>[];
   String? _cursor;
@@ -44,7 +46,33 @@ final class _AdminQuestionsScreenState
   @override
   void dispose() {
     _search.dispose();
+    _sourceTag.dispose();
+    _examYear.dispose();
     super.dispose();
+  }
+
+  int? _parsedExamYear() {
+    final raw = _examYear.text.trim();
+    if (raw.isEmpty) return null;
+    final parsed = int.tryParse(raw);
+    if (parsed == null || parsed < 1950 || parsed > 2100) return null;
+    return parsed;
+  }
+
+  String? _normalizedSourceTag() {
+    final raw = _sourceTag.text.trim();
+    return raw.isEmpty ? null : raw;
+  }
+
+  void _applyTextFilters() {
+    final rawYear = _examYear.text.trim();
+    if (rawYear.isNotEmpty && _parsedExamYear() == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).invalidExamYear)),
+      );
+      return;
+    }
+    _refresh();
   }
 
   Future<_QuestionData> _load() async {
@@ -61,6 +89,8 @@ final class _AdminQuestionsScreenState
         questionType: _questionType,
         cognitiveLevel: _cognitiveLevel,
         term: _term,
+        examYear: _parsedExamYear(),
+        sourceTag: _normalizedSourceTag(),
         difficulty: _difficulty,
         status: _status,
       ),
@@ -102,6 +132,8 @@ final class _AdminQuestionsScreenState
             questionType: _questionType,
             cognitiveLevel: _cognitiveLevel,
             term: _term,
+            examYear: _parsedExamYear(),
+            sourceTag: _normalizedSourceTag(),
             difficulty: _difficulty,
             status: _status,
             cursor: _cursor,
@@ -583,6 +615,41 @@ final class _AdminQuestionsScreenState
                       },
                     ),
                   ),
+                  SizedBox(
+                    width: 175,
+                    child: TextField(
+                      key: const Key('adminQuestionsSourceTagFilter'),
+                      controller: _sourceTag,
+                      decoration: InputDecoration(
+                        labelText: l.sourceTag,
+                        hintText: l.sourceTagHint,
+                        suffixIcon: IconButton(
+                          tooltip: l.search,
+                          onPressed: _applyTextFilters,
+                          icon: const Icon(Icons.search),
+                        ),
+                      ),
+                      onSubmitted: (_) => _applyTextFilters(),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 135,
+                    child: TextField(
+                      key: const Key('adminQuestionsExamYearFilter'),
+                      controller: _examYear,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: l.examYear,
+                        hintText: l.examYearHint,
+                        suffixIcon: IconButton(
+                          tooltip: l.search,
+                          onPressed: _applyTextFilters,
+                          icon: const Icon(Icons.search),
+                        ),
+                      ),
+                      onSubmitted: (_) => _applyTextFilters(),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -631,7 +698,7 @@ final class _AdminQuestionsScreenState
                         return Card(
                           child: ExpansionTile(
                             key: Key('admin-question-${item.id}'),
-                            title: Text(translation.questionText),
+                            title: MathPreviewText(translation.questionText),
                             subtitle: Text(
                               '${_difficultyLabel(l, item.difficulty)} • '
                               '${_statusLabel(l, item.status)} • '
@@ -654,15 +721,6 @@ final class _AdminQuestionsScreenState
                               ],
                             ),
                             children: [
-                              if (containsMathMarkup(translation.questionText))
-                                ListTile(
-                                  leading: const Icon(Icons.functions_rounded),
-                                  title: Text(
-                                    renderReadableMathPreview(
-                                      translation.questionText,
-                                    ),
-                                  ),
-                                ),
                               if (passage != null)
                                 ListTile(
                                   leading: const Icon(Icons.menu_book_outlined),
@@ -688,21 +746,21 @@ final class _AdminQuestionsScreenState
                               if (item.options.isNotEmpty)
                                 for (final option in item.options)
                                   ListTile(
-                                    title: Text(
+                                    title: MathPreviewText(
                                       '${formatOptionLetter(option.key, languageCode)}: '
                                       '${preferredOptionText(option, languageCode)}',
                                     ),
                                   ),
                               ListTile(
-                                title: Text(
+                                title: MathPreviewText(
                                   '${item.questionType == 'essay' ? l.modelAnswerRubric : l.correctAnswer}: '
                                   '${formatCorrectAnswer(l, item.questionType, item.correctAnswer, languageCode)}'
                                   '${item.questionType == 'numerical' && item.unit != null && item.unit!.isNotEmpty ? ' ${item.unit}' : ''}'
-                                  '${item.questionType == 'numerical' && item.numericTolerance != null ? ' (±${item.numericTolerance})' : ''}',
+                                  '${item.questionType == 'numerical' && item.numericTolerance != null ? ' (${isolateLtr('±${item.numericTolerance}')})' : ''}',
                                 ),
                               ),
                               ListTile(
-                                title: Text(
+                                title: MathPreviewText(
                                   '${l.explanation}: ${translation.explanation}',
                                 ),
                               ),

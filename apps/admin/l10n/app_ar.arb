@@ -320,8 +320,8 @@
   "termSecond": "الترم الثاني",
   "termFullYear": "العام بالكامل",
   "academicYear": "العام الدراسي",
-  "academicYearHint": "مثال: 2026-2027",
-  "invalidAcademicYear": "أدخل عامًا دراسيًا مثل 2026-2027 (سنتان متتاليتان).",
+  "academicYearHint": "مثال: \u20662026-2027\u2069",
+  "invalidAcademicYear": "أدخل عامًا دراسيًا مثل \u20662026-2027\u2069 (سنتان متتاليتان).",
   "academicProfile": "الملف الأكاديمي",
   "academicProfileUnset": "غير محدد",
   "clearAcademicProfile": "مسح الملف الأكاديمي",
@@ -486,5 +486,14 @@
   "@passRateShort": {"placeholders": {"rate": {"type": "String"}}},
   "avgScoreShort": "المتوسط: {score}%",
   "@avgScoreShort": {"placeholders": {"score": {"type": "String"}}},
-  "notAvailableShort": "غير متاح"
+  "notAvailableShort": "غير متاح",
+  "aiIndexingStatus": "حالة الفهرسة",
+  "allIndexingStatuses": "الكل",
+  "aiStatusIndexed": "مفهرس",
+  "aiStatusIndexedChunks": "مفهرس ({count} جزء)",
+  "@aiStatusIndexedChunks": {"placeholders": {"count": {"type": "int"}}},
+  "aiStatusNotIndexed": "غير مفهرس",
+  "aiStatusProcessing": "جارٍ المعالجة",
+  "aiStatusQueued": "في الطابور",
+  "aiStatusFailed": "فشل الفهرسة"
 }

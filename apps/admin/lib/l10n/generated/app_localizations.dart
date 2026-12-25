@@ -2893,6 +2893,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'N/A'**
   String get notAvailableShort;
+
+  /// No description provided for @aiIndexingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexing status'**
+  String get aiIndexingStatus;
+
+  /// No description provided for @allIndexingStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get allIndexingStatuses;
+
+  /// No description provided for @aiStatusIndexed.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexed'**
+  String get aiStatusIndexed;
+
+  /// No description provided for @aiStatusIndexedChunks.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexed ({count} chunks)'**
+  String aiStatusIndexedChunks(int count);
+
+  /// No description provided for @aiStatusNotIndexed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not indexed'**
+  String get aiStatusNotIndexed;
+
+  /// No description provided for @aiStatusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get aiStatusProcessing;
+
+  /// No description provided for @aiStatusQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get aiStatusQueued;
+
+  /// No description provided for @aiStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexing failed'**
+  String get aiStatusFailed;
 }
 
 class _AppLocalizationsDelegate

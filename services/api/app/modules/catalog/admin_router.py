@@ -237,6 +237,7 @@ async def list_content(
     stream: AcademicStream | None = None,
     term: AcademicTerm | None = None,
     academic_year: Annotated[str | None, Query(max_length=16)] = None,
+    rag_indexed: bool | None = None,
     q: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
     publication_status: PublicationStatus | None = None,
     cursor: Annotated[str | None, Query(max_length=100)] = None,
@@ -258,6 +259,7 @@ async def list_content(
         stream=stream,
         term=term,
         academic_year=academic_year,
+        rag_indexed=rag_indexed,
     )
 
 
