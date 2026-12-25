@@ -112,9 +112,6 @@ class UserProfileUpdate(BaseModel):
         ) and not self.clear_academic_profile:
             raise ValueError("At least one profile field is required.")
         return self
-        ):
-            raise ValueError("At least one profile field is required.")
-        return self
 
 
 class UserPage(BaseModel):
